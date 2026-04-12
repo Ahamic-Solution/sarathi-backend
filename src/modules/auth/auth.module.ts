@@ -3,7 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { StringValue } from 'ms';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
-import { EmailService } from 'src/common/utils/email/email.service';
+import { EmailModule } from 'src/common/utils/email/email.module';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { UserModule } from '../user/user.module';
 import { AuthController } from './auth.controller';
@@ -11,6 +11,7 @@ import { AuthService } from './auth.service';
 @Module({
   imports: [
     PrismaModule, // ✅ IMPORTANT
+    EmailModule,
     ConfigModule,
     forwardRef(() => UserModule),
 
@@ -28,7 +29,7 @@ import { AuthService } from './auth.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, EmailService],
+  providers: [AuthService, JwtAuthGuard],
   exports: [AuthService, JwtModule, JwtAuthGuard],
 })
 export class AuthModule {}

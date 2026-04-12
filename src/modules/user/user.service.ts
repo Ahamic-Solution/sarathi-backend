@@ -1,9 +1,9 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
-import registrationSuccessEmailBody from 'src/common/emails/registerSuccessEmailBody';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AppError } from 'src/common/errors/app-error';
+import { EVENTS } from 'src/common/events/event.constants';
 import { generateVerifyCode } from 'src/common/helpers/generateVerifyCode';
 import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
-import { EmailService } from 'src/common/utils/email/email.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RegisterUserDto } from './dto/register-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -14,7 +14,8 @@ import { USER_ROLE } from './interfaces/user-role.type';
 export class UserService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly emailService: EmailService,
+    // private readonly emailService: EmailService,
+    private eventEmitter: EventEmitter2,
   ) {}
 
   // ================= REGISTER USER =================
@@ -68,13 +69,18 @@ export class UserService {
         return { user, normalUser };
       });
 
-      this.emailService.sendEmail({
-        email,
-        subject: 'Activate Your Account',
-        html: registrationSuccessEmailBody(
-          result.normalUser.name,
-          result.user.verifyCode as number,
-        ),
+      // this.emailService.sendEmail({
+      //   email,
+      //   subject: 'Activate Your Account',
+      //   html: registrationSuccessEmailBody(
+      //     result.normalUser.name,
+      //     result.user.verifyCode as number,
+      //   ),
+      // });
+      this.eventEmitter.emit(EVENTS.USER_CREATED, {
+        email: email,
+        name: result.normalUser.name,
+        verifyCode: result.user.verifyCode,
       });
 
       return result.normalUser;

@@ -1,15 +1,58 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { UserService } from './user.service';
-import { CreateUserDto } from './dto/create-user.dto';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
+import type { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
+import { RegisterUserDto } from './dto/register-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { verifyCodeDto } from './dto/verify-code.dto';
+import { UserService } from './user.service';
 
-@Controller('user')
+@Controller('users')
 export class UserController {
   constructor(private readonly userService: UserService) {}
+  @Post('/register-user')
+  async registerUser(@Body() dto: RegisterUserDto) {
+    const user = await this.userService.registerUser(dto);
+    return {
+      statusCode: 201,
+      message: 'User created successfully',
+      data: user,
+    };
+  }
 
-  @Post()
-  create(@Body() createUserDto: CreateUserDto) {
-    return this.userService.create(createUserDto);
+  @Post('/verify-code')
+  async verifyCode(@Body() dto: verifyCodeDto) {
+    const result = await this.userService.verifyCode(dto);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Your email verified successfully',
+      data: result,
+    };
+  }
+
+  @Get('get-my-profile')
+  @UseGuards(JwtAuthGuard)
+  async getMyProfile(
+    // @Req() req: Request,
+    @CurrentUser() currentUser: JwtDecodedUser,
+  ) {
+    const result = await this.userService.getMyProfile(
+      currentUser as JwtDecodedUser,
+    );
+    return {
+      message: 'Your profile data is retrieved successfully',
+      data: result,
+    };
   }
 
   @Get()
@@ -19,16 +62,16 @@ export class UserController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.userService.findOne(+id);
+    return this.userService.findOne(id);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.userService.update(+id, updateUserDto);
+  @Put(':id')
+  update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
+    return this.userService.update(id, dto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.userService.remove(+id);
+    return this.userService.remove(id);
   }
 }
