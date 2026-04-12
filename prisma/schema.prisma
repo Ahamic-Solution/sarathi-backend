@@ -7,6 +7,14 @@ datasource db {
 }
 
 
+
+// enum
+
+enum Gender {
+  Male 
+  Female
+}
+
 model Product {
   id Int @id @default(autoincrement())
   email String @unique
@@ -27,6 +35,21 @@ model User {
   resetCode         Int?
   codeExpireIn      DateTime?
   passwordChangedAt DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+
+// normal uer
+model NormalUser {
+  id                String   @id @default(uuid())
+  name String
+  bio String?
+  email             String   @unique
+  age Int
+  gender Gender?
+  profile_image String?
+  address String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }
