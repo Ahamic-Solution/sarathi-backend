@@ -7,13 +7,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 export class UserService {
   constructor(private prisma: PrismaService) {}
   async create(createUserDto: CreateUserDto) {
-    const result = await this.prisma.user.create({
-      data: {
-        name: 'manik',
-        email: 'manik@gmailc.om',
-        age: 32,
-      },
-    });
+    return null;
   }
 
   findAll() {

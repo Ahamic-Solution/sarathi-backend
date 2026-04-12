@@ -1,9 +1,34 @@
-import { Module } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { forwardRef, Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import { StringValue } from 'ms';
+import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
+import { EmailService } from 'src/common/utils/email/email.service';
+import { PrismaModule } from 'src/prisma/prisma.module';
+import { UserModule } from '../user/user.module';
 import { AuthController } from './auth.controller';
-
+import { AuthService } from './auth.service';
 @Module({
+  imports: [
+    PrismaModule, // ✅ IMPORTANT
+    ConfigModule,
+    forwardRef(() => UserModule),
+
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.getOrThrow<string>('jwt.accessSecret'),
+        signOptions: {
+          expiresIn: configService.getOrThrow<StringValue>(
+            'jwt.accessExpiresIn',
+          ),
+        },
+      }),
+    }),
+  ],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, JwtAuthGuard, EmailService],
+  exports: [AuthService, JwtModule, JwtAuthGuard],
 })
 export class AuthModule {}
