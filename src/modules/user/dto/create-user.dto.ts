@@ -1,1 +1,10 @@
-export class CreateUserDto {}
+import { IsEmail, isNotEmpty, IsNotEmpty, MinLength } from 'class-validator';
+
+export class CreateUserDto {
+  @IsNotEmpty({ message: 'Email is required' })
+  @IsEmail({}, { message: 'Please provide a valid email address' })
+  email: string;
+
+  @MinLength(6, { message: 'Password must be at least 6 characters long' })
+  password: string;
+}

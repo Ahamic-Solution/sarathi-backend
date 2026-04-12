@@ -15,12 +15,7 @@ enum Gender {
   Female
 }
 
-model Product {
-  id Int @id @default(autoincrement())
-  email String @unique
-  name String?
-  age Int?
-}
+
 
 model User {
   id                String   @id @default(uuid())
@@ -34,7 +29,9 @@ model User {
   isResetVerified   Boolean  @default(false)
   resetCode         Int?
   codeExpireIn      DateTime?
+  verifyCode       Int?  
   passwordChangedAt DateTime?
+  normalUser NormalUser?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }
@@ -43,6 +40,7 @@ model User {
 // normal uer
 model NormalUser {
   id                String   @id @default(uuid())
+  
   name String
   bio String?
   email             String   @unique
@@ -52,4 +50,8 @@ model NormalUser {
   address String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+
+  // relation
+  userId String @unique
+  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
 }

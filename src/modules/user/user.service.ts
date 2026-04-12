@@ -1,28 +1,170 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import registrationSuccessEmailBody from 'src/common/emails/registerSuccessEmailBody';
+import { AppError } from 'src/common/errors/app-error';
+import { generateVerifyCode } from 'src/common/helpers/generateVerifyCode';
+import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
+import { EmailService } from 'src/common/utils/email/email.service';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { CreateUserDto } from './dto/create-user.dto';
+import { RegisterUserDto } from './dto/register-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { verifyCodeDto } from './dto/verify-code.dto';
+import { USER_ROLE } from './interfaces/user-role.type';
 
 @Injectable()
 export class UserService {
-  constructor(private prisma: PrismaService) {}
-  async create(createUserDto: CreateUserDto) {
-    return null;
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emailService: EmailService,
+  ) {}
+
+  // ================= REGISTER USER =================
+  async registerUser(dto: RegisterUserDto) {
+    const { email, password, confirmPassword, ...userData } = dto;
+
+    if (password !== confirmPassword) {
+      throw new AppError(
+        HttpStatus.BAD_REQUEST,
+        "Password and confirm password doesn't match",
+      );
+    }
+
+    const emailExist = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (emailExist) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'This email already exists');
+    }
+
+    const verifyCode = generateVerifyCode();
+
+    try {
+      const result = await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            email,
+            password,
+            role: USER_ROLE.user,
+            verifyCode,
+            codeExpireIn: new Date(Date.now() + 2 * 60000),
+          },
+        });
+
+        const normalUser = await tx.normalUser.create({
+          data: {
+            ...userData,
+            email,
+            userId: user.id,
+          },
+        });
+
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            profileId: normalUser.id,
+          },
+        });
+
+        return { user, normalUser };
+      });
+
+      this.emailService.sendEmail({
+        email,
+        subject: 'Activate Your Account',
+        html: registrationSuccessEmailBody(
+          result.normalUser.name,
+          result.user.verifyCode as number,
+        ),
+      });
+
+      return result.normalUser;
+    } catch (error) {
+      throw new AppError(
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        'Transaction failed',
+      );
+    }
   }
 
-  findAll() {
-    return `This action returns all user`;
+  // ================= VERIFY CODE =================
+  async verifyCode(dto: verifyCodeDto) {
+    const { email, code } = dto;
+
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'User not found');
+    }
+
+    if (user.codeExpireIn && user.codeExpireIn < new Date()) {
+      throw new AppError(
+        HttpStatus.BAD_REQUEST,
+        'This code is expired, please resend verify code',
+      );
+    }
+
+    if (user.verifyCode !== code) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Code not matched');
+    }
+
+    return this.prisma.user.update({
+      where: { email },
+      data: { isVerified: true },
+    });
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} user`;
+  // ================= GET MY PROFILE =================
+  async getMyProfile(userData: JwtDecodedUser) {
+    if (userData.role === USER_ROLE.user) {
+      return this.prisma.normalUser.findUnique({
+        where: { id: userData.profileId },
+      });
+    }
+
+    throw new AppError(HttpStatus.FORBIDDEN, 'Access denied');
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+  // ================= FIND ALL USERS =================
+  async findAll() {
+    return this.prisma.user.findMany();
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} user`;
+  // ================= FIND ONE =================
+  async findOne(id: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+    });
+
+    if (!user) throw new NotFoundException('User not found');
+    return user;
+  }
+
+  // ================= UPDATE =================
+  async update(id: string, dto: UpdateUserDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+    });
+
+    if (!user) throw new NotFoundException('User not found');
+
+    return this.prisma.user.update({
+      where: { id },
+      data: dto,
+    });
+  }
+
+  // ================= DELETE =================
+  async remove(id: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+    });
+
+    if (!user) throw new NotFoundException('User not found');
+
+    await this.prisma.user.delete({
+      where: { id },
+    });
   }
 }
