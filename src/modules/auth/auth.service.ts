@@ -1,26 +1,234 @@
-import { Injectable } from '@nestjs/common';
-import { CreateAuthDto } from './dto/create-auth.dto';
-import { UpdateAuthDto } from './dto/update-auth.dto';
+import {
+  ForbiddenException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
+import resetPasswordEmailBody from 'src/common/emails/resetPasswordEmailBody';
+import { AppError } from 'src/common/errors/app-error';
+import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
+import { EmailService } from 'src/common/utils/email/email.service';
+import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
 export class AuthService {
-  create(createAuthDto: CreateAuthDto) {
-    return 'This action adds a new auth';
+  constructor(
+    private prisma: PrismaService,
+    private jwtService: JwtService,
+    private config: ConfigService,
+    private emailService: EmailService,
+  ) {}
+
+  // login ------------------------
+  async login(email: string, password: string) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (!user) throw new NotFoundException('User not found');
+    if (user.isDeleted) throw new ForbiddenException('User deleted');
+    if (user.isBlocked) throw new ForbiddenException('User blocked');
+    if (!user.isVerified)
+      throw new ForbiddenException('Please verify your email');
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) throw new UnauthorizedException('Incorrect password');
+
+    return this.generateTokens(user);
   }
 
-  findAll() {
-    return `This action returns all auth`;
+  // change password ---------------------
+  async changePassword(
+    userData: JwtDecodedUser,
+    oldPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userData.id },
+    });
+
+    if (!user) throw new NotFoundException('User not found');
+
+    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    if (!isMatch) throw new ForbiddenException('Old password is incorrect');
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: await bcrypt.hash(
+          newPassword,
+          +this.config.get('bcrypt_salt_rounds'),
+        ),
+        passwordChangedAt: new Date(),
+      },
+    });
+
+    return null;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} auth`;
+  // refresh token --------------------
+  async refreshToken(token: string) {
+    const decoded = this.jwtService.verify(token, {
+      secret: this.config.get('jwt.refreshSecret'),
+    }) as JwtDecodedUser;
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: decoded.id },
+    });
+
+    if (!user) throw new NotFoundException('User not found');
+
+    return this.generateTokens(user);
   }
 
-  update(id: number, updateAuthDto: UpdateAuthDto) {
-    return `This action updates a #${id} auth`;
+  // reset password ----------------
+  async resetPassword(payload: {
+    email: string;
+    password: string;
+    confirmPassword: string;
+  }) {
+    const { email, password, confirmPassword } = payload;
+
+    if (password !== confirmPassword) {
+      throw new AppError(
+        HttpStatus.BAD_REQUEST,
+        "Password and confirm password doesn't match",
+      );
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (!user) throw new NotFoundException('User not found');
+
+    if (!user.isResetVerified) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Verify reset code first');
+    }
+
+    if (user.isDeleted)
+      throw new AppError(HttpStatus.FORBIDDEN, 'User deleted');
+
+    if (user.isBlocked)
+      throw new AppError(HttpStatus.FORBIDDEN, 'User blocked');
+
+    const hashed = await bcrypt.hash(
+      password,
+      Number(this.config.get('bcryptSaltRounds')),
+    );
+
+    await this.prisma.user.update({
+      where: { email },
+      data: {
+        password: hashed,
+        passwordChangedAt: new Date(),
+      },
+    });
+
+    return this.generateTokens(user);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} auth`;
+  // forgot password ----------------
+  async forgotPassword(email: string) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (!user) throw new NotFoundException('User not found');
+    if (user.isDeleted) throw new ForbiddenException('User deleted');
+    if (user.isBlocked) throw new ForbiddenException('User blocked');
+
+    const resetCode = this.generateResetCode();
+
+    await this.prisma.user.update({
+      where: { email },
+      data: {
+        resetCode,
+        isResetVerified: false,
+        codeExpireIn: new Date(Date.now() + 5 * 60 * 1000),
+      },
+    });
+
+    await this.emailService.sendEmail({
+      email: user.email,
+      subject: 'Password Reset Code',
+      html: resetPasswordEmailBody('User', resetCode),
+    });
+
+    return { message: 'Reset code sent' };
+  }
+
+  // verify reset otp
+  async verifyResetOtp(email: string, resetCode: number) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (!user) throw new NotFoundException('User not found');
+
+    if (!user.codeExpireIn) {
+      return;
+    }
+    if (user.codeExpireIn < new Date()) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Code expired');
+    }
+
+    if (user.resetCode !== resetCode) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid code');
+    }
+
+    await this.prisma.user.update({
+      where: { email },
+      data: { isResetVerified: true },
+    });
+
+    return true;
+  }
+
+  // resend reset code
+  async resendResetCode(email: string) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (!user) throw new NotFoundException('User not found');
+
+    const resetCode = this.generateResetCode();
+
+    await this.prisma.user.update({
+      where: { email },
+      data: {
+        resetCode,
+        isResetVerified: false,
+        codeExpireIn: new Date(Date.now() + 5 * 60 * 1000),
+      },
+    });
+
+    await this.emailService.sendEmail({
+      email: user.email,
+      subject: 'Reset Code',
+      html: resetPasswordEmailBody('User', resetCode),
+    });
+
+    return null;
+  }
+
+  // utils ----------------
+  private generateResetCode(): number {
+    return Math.floor(100000 + Math.random() * 900000);
+  }
+
+  private generateTokens(user: any) {
+    const payload = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      profileId: user.profileId,
+    };
+
+    return {
+      accessToken: this.jwtService.sign(payload, {
+        secret: this.config.get('jwt.accessSecret'),
+        expiresIn: this.config.get('jwt.accessExpiresIn'),
+      }),
+      refreshToken: this.jwtService.sign(payload, {
+        secret: this.config.get('jwt.refreshSecret'),
+        expiresIn: this.config.get('jwt.refreshExpiresIn'),
+      }),
+    };
   }
 }
