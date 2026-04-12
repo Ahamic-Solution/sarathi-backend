@@ -1,6 +1,6 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import { Injectable } from '@nestjs/common';
-import * as multer from 'multer';
+import multer from 'multer';
 import * as multerS3 from 'multer-s3';
 import { MulterS3File } from '../types/multer-s3-file';
 
