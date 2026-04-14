@@ -1,0 +1,5 @@
+export enum NotificationType {
+  ORDER_CREATED = 'ORDER_CREATED',
+  SHIFT_REQUESTED = 'SHIFT_REQUESTED',
+  JOB_ACCEPTED = 'JOB_ACCEPTED',
+}
