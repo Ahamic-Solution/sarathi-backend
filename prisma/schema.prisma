@@ -54,4 +54,48 @@ model NormalUser {
   // relation
   userId String @unique
   user User @relation(fields: [userId],references: [id],onDelete: Cascade)
+
+  notificaiton Notification[]
+}
+
+
+model Notification {
+  id          String   @id @default(cuid())
+
+  // who receives it
+  userId      String
+  normalUser        NormalUser     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // content
+  title       String
+  message     String
+
+  // classification
+  type        String   // ORDER_CREATED, SHIFT_REQUESTED, etc
+  entity      String   // ORDER, SHIFT, JOB
+  entityId    String?
+
+  action      String   // VIEW, LIST, UPDATE
+
+  // state
+  isRead      Boolean  @default(false)
+  readAt      DateTime?
+
+  // metadata (VERY IMPORTANT for flexibility)
+  metadata    Json?
+
+  // lifecycle
+  expiresAt   DateTime?
+  isDeleted   Boolean  @default(false)
+
+  // tracking (important for debugging + idempotency later)
+  eventId     String?  @unique
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@index([entity, entityId])
+  @@index([type])
 }
