@@ -3,3 +3,4 @@ export enum NotificationType {
   SHIFT_REQUESTED = 'SHIFT_REQUESTED',
   JOB_ACCEPTED = 'JOB_ACCEPTED',
 }
+
