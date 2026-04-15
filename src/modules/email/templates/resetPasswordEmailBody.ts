@@ -1,7 +1,7 @@
 /**
- * @description সারথি অ্যাপের পাসওয়ার্ড রিসেট ওটিপি ইমেল টেমপ্লেট
- * @param name ইউজারের নাম
- * @param resetCode ৬ ডিজিটের রিসেট কোড
+ * @description description
+ * @param name user name
+ * @param resetCode reset code
  * @returns HTML String
  */
 const resetPasswordEmailBody = (name: string, resetCode: number) => `

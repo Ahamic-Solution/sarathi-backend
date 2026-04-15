@@ -1,7 +1,7 @@
 /**
- * @description সারথি অ্যাপের রেজিস্ট্রেশন ওটিপি ইমেল টেমপ্লেট
- * @param name ইউজারের নাম
- * @param activationCode ৬ ডিজিটের ওটিপি কোড
+ * @description
+ * @param name user name
+ * @param activationCode verify code
  * @returns HTML String
  */
 const registrationSuccessEmailBody = (name: string, activationCode: number) => `
