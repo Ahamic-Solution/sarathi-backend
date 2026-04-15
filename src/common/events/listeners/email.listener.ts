@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import registrationSuccessEmailBody from 'src/common/emails/registerSuccessEmailBody';
 import { EmailService } from 'src/common/utils/email/email.service';
-import { EVENTS } from '../event.constants';
+import { EMAIL_EVENTS } from '../event.constants';
 
 @Injectable()
 export class EmailListener {
   constructor(private emailService: EmailService) {}
 
-  @OnEvent(EVENTS.USER_CREATED)
+  @OnEvent(EMAIL_EVENTS.USER_CREATED)
   async handleUserCreated(payload: {
     email: string;
     name: string;
@@ -16,10 +17,7 @@ export class EmailListener {
     await this.emailService.sendEmail({
       email: payload.email,
       subject: 'Welcome to our platform',
-      html: `
-        <h1>Hello ${payload.name}</h1>
-        <p>Your verification code is: ${payload.verifyCode}</p>
-      `,
+      html: registrationSuccessEmailBody(payload.name, payload.verifyCode),
     });
   }
 }

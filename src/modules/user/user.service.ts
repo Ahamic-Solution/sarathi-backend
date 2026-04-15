@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AppError } from 'src/common/errors/app-error';
-import { EVENTS } from 'src/common/events/event.constants';
+import { EMAIL_EVENTS } from 'src/common/events/event.constants';
 import { generateVerifyCode } from 'src/common/helpers/generateVerifyCode';
 import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -29,55 +29,79 @@ export class UserService {
       );
     }
 
-    const emailExist = await this.prisma.user.findUnique({
+    const existingUser = await this.prisma.user.findUnique({
       where: { email },
+      include: { normalUser: true },
     });
 
-    if (emailExist) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'This email already exists');
+    const verifyCode = generateVerifyCode();
+    const codeExpireIn = new Date(Date.now() + 2 * 60000);
+
+    // Already verified user
+    if (existingUser && existingUser.isVerified) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'User already exists');
     }
 
-    const verifyCode = generateVerifyCode();
-
     try {
-      const result = await this.prisma.$transaction(async (tx) => {
-        const user = await tx.user.create({
-          data: {
-            email,
-            password,
-            role: USER_ROLE.user,
-            verifyCode,
-            codeExpireIn: new Date(Date.now() + 2 * 60000),
-          },
+      let result;
+
+      // Exists but NOT verified
+      if (existingUser && !existingUser.isVerified) {
+        result = await this.prisma.$transaction(async (tx) => {
+          const updatedUser = await tx.user.update({
+            where: { id: existingUser.id },
+            data: {
+              password,
+              verifyCode,
+              codeExpireIn,
+            },
+          });
+
+          const updatedProfile = await tx.normalUser.update({
+            where: { id: existingUser.profileId as string },
+            data: {
+              ...userData,
+              email,
+            },
+          });
+
+          return { user: updatedUser, normalUser: updatedProfile };
         });
+      }
+      //  New user → CREATE
+      else {
+        result = await this.prisma.$transaction(async (tx) => {
+          const user = await tx.user.create({
+            data: {
+              email,
+              password,
+              role: USER_ROLE.user,
+              verifyCode,
+              codeExpireIn,
+            },
+          });
 
-        const normalUser = await tx.normalUser.create({
-          data: {
-            ...userData,
-            email,
-            userId: user.id,
-          },
+          const normalUser = await tx.normalUser.create({
+            data: {
+              ...userData,
+              email,
+              userId: user.id,
+            },
+          });
+
+          await tx.user.update({
+            where: { id: user.id },
+            data: {
+              profileId: normalUser.id,
+            },
+          });
+
+          return { user, normalUser };
         });
+      }
 
-        await tx.user.update({
-          where: { id: user.id },
-          data: {
-            profileId: normalUser.id,
-          },
-        });
-
-        return { user, normalUser };
-      });
-
-      // this.emailService.sendEmail({
-      //   email,
-      //   subject: 'Activate Your Account',
-      //   html: registrationSuccessEmailBody(
-      //     result.normalUser.name,
-      //     result.user.verifyCode as number,
-      //   ),
-      // });
-      this.eventEmitter.emit(EVENTS.USER_CREATED, {
+      // send email for otp
+      this.eventEmitter.emit(EMAIL_EVENTS.USER_CREATED, {
         email: email,
         name: result.normalUser.name,
         verifyCode: result.user.verifyCode,

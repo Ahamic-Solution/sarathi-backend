@@ -17,7 +17,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { verifyCodeDto } from './dto/verify-code.dto';
 import { UserService } from './user.service';
 
-@Controller('users')
+@Controller('user')
 export class UserController {
   constructor(private readonly userService: UserService) {}
   @Post('/register-user')
