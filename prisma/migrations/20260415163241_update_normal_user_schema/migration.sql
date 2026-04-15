@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "NormalUser" ALTER COLUMN "bio" SET DEFAULT '',
+ALTER COLUMN "profile_image" SET DEFAULT '',
+ALTER COLUMN "address" SET DEFAULT '',
+ALTER COLUMN "phone" SET DEFAULT '';

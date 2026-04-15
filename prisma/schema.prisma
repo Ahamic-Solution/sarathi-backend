@@ -42,13 +42,13 @@ model NormalUser {
   id                String   @id @default(uuid())
   
   name String
-  bio String?
+  bio String?  @default("")
   email             String   @unique
   age Int
   gender Gender?
-  profile_image String?
-  address String?
-  phone String?
+  profile_image String? @default("")
+  address String? @default("")
+  phone String? @default("")
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
