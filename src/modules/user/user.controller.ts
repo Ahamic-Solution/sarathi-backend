@@ -13,6 +13,7 @@ import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
 import type { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
 import { RegisterUserDto } from './dto/register-user.dto';
+import { ResendCodeDTO } from './dto/resend_code.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { verifyCodeDto } from './dto/verify-code.dto';
 import { UserService } from './user.service';
@@ -36,6 +37,16 @@ export class UserController {
     return {
       statusCode: HttpStatus.OK,
       message: 'Your email verified successfully',
+      data: result,
+    };
+  }
+
+  @Post('/resend-code')
+  async resendCode(@Body() dto: ResendCodeDTO) {
+    const result = await this.userService.resendRegisterVerifyCode(dto);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Verification code has been sent. Please check your email.',
       data: result,
     };
   }

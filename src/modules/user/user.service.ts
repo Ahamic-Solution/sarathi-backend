@@ -1,16 +1,17 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UserRole } from '@prisma/client';
+import bcrypt from 'bcrypt';
 import { AppError } from 'src/common/errors/app-error';
 import { EMAIL_EVENTS } from 'src/common/events/event.constants';
 import { generateVerifyCode } from 'src/common/helpers/generateVerifyCode';
 import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RegisterUserDto } from './dto/register-user.dto';
+import { ResendCodeDTO } from './dto/resend_code.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { verifyCodeDto } from './dto/verify-code.dto';
 import { USER_ROLE } from './interfaces/user-role.type';
-
 @Injectable()
 export class UserService {
   constructor(
@@ -29,6 +30,7 @@ export class UserService {
         "Password and confirm password doesn't match",
       );
     }
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
@@ -36,7 +38,7 @@ export class UserService {
     });
 
     const verifyCode = generateVerifyCode();
-    const codeExpireIn = new Date(Date.now() + 2 * 60000);
+    const codeExpireIn = new Date(Date.now() + 10 * 60000);
 
     // Already verified user
     if (existingUser && existingUser.isVerified) {
@@ -52,7 +54,7 @@ export class UserService {
           const updatedUser = await tx.user.update({
             where: { id: existingUser.id },
             data: {
-              password,
+              password: hashedPassword,
               verifyCode,
               codeExpireIn,
             },
@@ -75,7 +77,7 @@ export class UserService {
           const user = await tx.user.create({
             data: {
               email,
-              password,
+              password: hashedPassword,
               role: UserRole.USER,
               verifyCode,
               codeExpireIn,
@@ -129,20 +131,60 @@ export class UserService {
       throw new AppError(HttpStatus.NOT_FOUND, 'User not found');
     }
 
+    if (user.verifyCode !== code) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Code not matched');
+    }
+
     if (user.codeExpireIn && user.codeExpireIn < new Date()) {
       throw new AppError(
         HttpStatus.BAD_REQUEST,
         'This code is expired, please resend verify code',
       );
     }
-
-    if (user.verifyCode !== code) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'Code not matched');
-    }
-
     return this.prisma.user.update({
       where: { email },
       data: { isVerified: true },
+    });
+  }
+
+  async resendRegisterVerifyCode(dto: ResendCodeDTO) {
+    const user = await this.prisma.user.findFirst({
+      where: { email: dto.email },
+      include: {
+        normalUser: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+    if (!user) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'User not found');
+    }
+    if (user.isVerified) {
+      throw new AppError(HttpStatus.CONFLICT, 'This account already verified');
+    }
+    const verifyCode = generateVerifyCode();
+    const codeExpireIn = new Date(Date.now() + 10 * 60000);
+
+    await this.prisma.user.update({
+      where: { email: dto.email },
+      data: {
+        verifyCode,
+        codeExpireIn,
+      },
+    });
+
+    if (!user.normalUser) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'User profile not found');
+    }
+
+    // send email for otp
+    this.eventEmitter.emit(EMAIL_EVENTS.USER_CREATED, {
+      email: user.email,
+      name: user.normalUser.name,
+      verifyCode: verifyCode,
     });
   }
 
