@@ -27,14 +27,14 @@ export class AuthService {
   async login(email: string, password: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
 
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException('Invalid email or password');
     if (user.isDeleted) throw new ForbiddenException('User deleted');
     if (user.isBlocked) throw new ForbiddenException('User blocked');
     if (!user.isVerified)
       throw new ForbiddenException('Please verify your email');
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) throw new UnauthorizedException('Incorrect password');
+    if (!isMatch) throw new UnauthorizedException('Invalid email or password');
 
     return this.generateTokens(user);
   }
