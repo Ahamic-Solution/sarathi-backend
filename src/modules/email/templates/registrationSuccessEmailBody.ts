@@ -1,122 +1,73 @@
+/**
+ * @description সারথি অ্যাপের রেজিস্ট্রেশন ওটিপি ইমেল টেমপ্লেট
+ * @param name ইউজারের নাম
+ * @param activationCode ৬ ডিজিটের ওটিপি কোড
+ * @returns HTML String
+ */
 const registrationSuccessEmailBody = (name: string, activationCode: number) => `
-  <html>
-    <head>
-      <style>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sarathi OTP Verification</title>
+    <style>
         body {
-          font-family: 'Helvetica', 'Arial', sans-serif;
-          margin: 0;
-          padding: 0;
-          background-color: #f7f9fc;
+            background-color: #FFFDD0; /* Secondary Color: Soft Cream */
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #1A1A1A;
         }
         .container {
-          max-width: 600px;
-          margin: 0 auto;
-          padding: 40px 20px;
-          background-color: #ffffff;
-          border-radius: 8px;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #ffffff;
+            border-radius: 16px; overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: 1px solid #FF9933;
         }
-        .header {
-          background-color: #007bff;
-          padding: 20px;
-          border-top-left-radius: 8px;
-          border-top-right-radius: 8px;
-          color: #ffffff;
-          text-align: center;
+        .header { background-color: #FF9933; padding: 30px; text-align: center; }
+        .header h1 { color: #ffffff; margin: 0; font-size: 28px; letter-spacing: 2px; text-transform: uppercase; }
+        .content { padding: 40px 30px; line-height: 1.6; text-align: center; }
+        .greeting { font-size: 20px; font-weight: bold; color: #FF9933; }
+        .otp-box { 
+            background-color: #FFFDD0; border: 2px dashed #FF9933;
+            border-radius: 12px; padding: 20px; margin: 30px auto; width: fit-content;
         }
-        .header h1 {
-          margin: 0;
-          font-size: 24px;
-          font-weight: 600;
-        }
-        .content {
-          padding: 30px;
-          color: #333333;
-        }
-        .content h2 {
-          font-size: 22px;
-          color: #333333;
-          margin-bottom: 20px;
-          font-weight: 600;
-        }
-        .content p {
-          font-size: 16px;
-          color: #666666;
-          line-height: 1.6;
-          margin-bottom: 20px;
-        }
-        .activation-code {
-          font-size: 28px;
-          color: #007bff;
-          font-weight: 700;
-          text-align: center;
-          margin-bottom: 20px;
-        }
-        .button-container {
-          text-align: center;
-          margin: 40px 0;
-        }
-        .button {
-          padding: 12px 30px;
-          background-color: #007bff;
-          color: #ffffff;
-          text-decoration: none;
-          border-radius: 6px;
-          font-size: 16px;
-          font-weight: 600;
-        }
-        .button-text {
-          color: #fff;
-        }
-        .button:hover {
-          background-color: #0056b3;
-        }
-        .footer {
-          padding: 20px;
-          font-size: 14px;
-          color: #999999;
-          text-align: center;
-          background-color: #f7f9fc;
-          border-bottom-left-radius: 8px;
-          border-bottom-right-radius: 8px;
-        }
-        .footer p {
-          margin: 5px 0;
-        }
-        .footer a {
-          color: #007bff;
-          text-decoration: none;
-        }
-        .footer a:hover {
-          text-decoration: underline;
-        }
-      </style>
-    </head>
-    <body>
-      <div class="container">
+        .otp-code { font-size: 36px; font-weight: 800; letter-spacing: 8px; color: #1A1A1A; margin: 0; }
+        .footer { background-color: #f9f9f9; padding: 20px; text-align: center; font-size: 12px; color: #777; }
+        .highlight { color: #FF9933; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
         <div class="header">
-          <h1>Welcome to Template</h1>
+            <h1>সারথি</h1>
+            <div style="color: #FFFDD0; font-size: 12px; margin-top: 5px;">আপনার প্রতিদিনের আধ্যাত্মিক ও সামাজিক সঙ্গী</div>
         </div>
-        <div class="content">
-          <h2>Hello, ${name}</h2>
 
-          <p>Thank you for registering with Template. To activate your account, please use the following activation code:</p>
-            <div class="activation-code">${activationCode || 'XXXXXX'}</div>
-            <p>Enter this code on the activation page within the next 10 minutes. If you don't your account will be deleted from the database and you will need to register again.</p>
-            <div class="button-container">
-              <a href="https://yourwebsite.com/activate" class="button">
-                <span class="activate-btn">Activate Now</span>
-              </a>
+        <div class="content">
+            <p class="greeting">নমস্কার, ${name}!</p>
+            <p>সারথি পরিবারে আপনাকে স্বাগতম। আপনার অ্যাকাউন্টটি ভেরিফাই করতে এবং আধ্যাত্মিক যাত্রা শুরু করতে নিচের ওটিপি (OTP) কোডটি ব্যবহার করুন:</p>
+            
+            <div class="otp-box">
+                <p class="otp-code">${activationCode}</p>
             </div>
-          <p>If you have any questions, feel free to contact us at <a href="finance@ignitefoundation.us">finance@ignitefoundation.us</a>.</p>
+
+            <p>এই কোডটি আগামী <span class="highlight">১০ মিনিটের</span> জন্য কার্যকর থাকবে। নিরাপত্তা রক্ষার্থে কোডটি কারো সাথে শেয়ার করবেন না।</p>
+            
+            <p style="margin-top: 40px; font-style: italic;">"আপনার যাত্রা মঙ্গলময় হোক"</p>
         </div>
+
         <div class="footer">
-          <p>&copy; ${new Date().getFullYear()} Template. All rights reserved.</p>
-          <p><a href="https://ignitefoundation.us/privacy">Privacy Policy</a> | <a href="https://ignitefoundation.us/contact-us">Contact Us</a></p>
+            <p>&copy; 2026 Sarathi App. All rights reserved.</p>
+            <p>Ahamic Solutions, Dhaka, Bangladesh.</p>
+            <p>যদি আপনি এই রিকোয়েস্টটি না করে থাকেন, তবে দয়া করে এই ইমেলটি ইগনোর করুন।</p>
         </div>
-      </div>
-    </body>
-  </html>
+    </div>
+</body>
+</html>
 `;
 
 export default registrationSuccessEmailBody;
