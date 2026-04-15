@@ -1,5 +1,6 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { UserRole } from '@prisma/client';
 import { AppError } from 'src/common/errors/app-error';
 import { EMAIL_EVENTS } from 'src/common/events/event.constants';
 import { generateVerifyCode } from 'src/common/helpers/generateVerifyCode';
@@ -75,7 +76,7 @@ export class UserService {
             data: {
               email,
               password,
-              role: USER_ROLE.user,
+              role: UserRole.USER,
               verifyCode,
               codeExpireIn,
             },
@@ -147,7 +148,7 @@ export class UserService {
 
   // ================= GET MY PROFILE =================
   async getMyProfile(userData: JwtDecodedUser) {
-    if (userData.role === USER_ROLE.user) {
+    if (userData.role === USER_ROLE.USER) {
       return this.prisma.normalUser.findUnique({
         where: { id: userData.profileId },
       });

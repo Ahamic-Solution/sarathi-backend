@@ -10,6 +10,14 @@ datasource db {
 
 // enum
 
+enum UserRole {
+  USER 
+  SUPPORT_MANAGER
+  CONTENT_MANAGER
+  ADMIN
+  SUPER_ADMIN
+}
+
 enum Gender {
   Male 
   Female
@@ -21,7 +29,7 @@ model User {
   id                String   @id @default(uuid())
   email             String   @unique
   password          String
-  role              String
+  role              UserRole
   profileId         String?
   isDeleted         Boolean  @default(false)
   isBlocked         Boolean  @default(false)
@@ -82,14 +90,14 @@ model Notification {
   isRead      Boolean  @default(false)
   readAt      DateTime?
 
-  // metadata (VERY IMPORTANT for flexibility)
+  // metadata for fexibility
   metadata    Json?
 
   // lifecycle
   expiresAt   DateTime?
   isDeleted   Boolean  @default(false)
 
-  // tracking (important for debugging + idempotency later)
+  // tracking for debugging + idempotency 
   eventId     String?  @unique
 
   createdAt   DateTime @default(now())

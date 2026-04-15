@@ -1,5 +1,7 @@
 export enum USER_ROLE {
-  user = 'user',
-  admin = 'admin',
-  superAdmin = 'superAdmin',
+  USER = 'USER',
+  SUPPORT_MANAGER = 'SUPPORT_MANAGER',
+  CONTENT_MANAGER = 'CONTENT_MANAGER',
+  ADMIN = 'ADMIN',
+  SUPER_ADMIN = 'SUPER_ADMIN',
 }
