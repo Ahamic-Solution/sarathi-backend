@@ -11,8 +11,8 @@ import * as bcrypt from 'bcrypt';
 import resetPasswordEmailBody from 'src/common/emails/resetPasswordEmailBody';
 import { AppError } from 'src/common/errors/app-error';
 import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
-import { EmailService } from 'src/common/utils/email/email.service';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { EmailService } from '../email/emai.service';
 
 @Injectable()
 export class AuthService {

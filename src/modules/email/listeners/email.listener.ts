@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 
-import { EmailService } from 'src/common/utils/email/email.service';
 import registrationSuccessEmailBody from 'src/modules/email/templates/registrationSuccessEmailBody';
 import { EMAIL_EVENTS } from '../constant/event.constants';
+import { EmailService } from '../emai.service';
 
 @Injectable()
 export class EmailListener {
