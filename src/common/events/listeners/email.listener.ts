@@ -17,7 +17,7 @@ export class EmailListener {
   }) {
     await this.emailService.sendEmail({
       email: payload.email,
-      subject: 'Welcome to our platform',
+      subject: 'সারথি - আপনার ওটিপি কোড এবং স্বাগতম!',
       html: registrationSuccessEmailBody(payload.name, payload.verifyCode),
     });
   }
