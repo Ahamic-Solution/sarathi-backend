@@ -6,12 +6,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import resetPasswordEmailBody from 'src/common/emails/resetPasswordEmailBody';
 import { AppError } from 'src/common/errors/app-error';
 import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { EMAIL_EVENTS } from '../email/constant/event.constants';
 import { EmailService } from '../email/emai.service';
 
 @Injectable()
@@ -21,6 +23,7 @@ export class AuthService {
     private jwtService: JwtService,
     private config: ConfigService,
     private emailService: EmailService,
+    private eventEmitter: EventEmitter2,
   ) {}
 
   // login ------------------------
@@ -130,7 +133,17 @@ export class AuthService {
 
   // forgot password ----------------
   async forgotPassword(email: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      include: {
+        normalUser: {
+          select: {
+            email: true,
+            name: true,
+          },
+        },
+      },
+    });
 
     if (!user) throw new NotFoundException('User not found');
     if (user.isDeleted) throw new ForbiddenException('User deleted');
@@ -147,10 +160,15 @@ export class AuthService {
       },
     });
 
-    await this.emailService.sendEmail({
-      email: user.email,
-      subject: 'Password Reset Code',
-      html: resetPasswordEmailBody('User', resetCode),
+    if (!user.normalUser) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'Profile not found');
+    }
+
+    // send email for otp
+    this.eventEmitter.emit(EMAIL_EVENTS.FORGOT_PASSWORD, {
+      email: email,
+      name: user.normalUser.name,
+      verifyCode: user.verifyCode,
     });
 
     return { message: 'Reset code sent' };
