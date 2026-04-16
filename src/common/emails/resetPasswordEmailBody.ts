@@ -1,4 +1,4 @@
-const resetPasswordEmailBody = (name: string, resetCode: number) => `
+const resetPasswordEmailBody = (name: string, resetCode: string) => `
   <html>
     <head>
       <style>

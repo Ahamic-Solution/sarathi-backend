@@ -1,5 +1,7 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { JwtService } from '@nestjs/jwt';
 import { UserRole } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { AppError } from 'src/common/errors/app-error';
@@ -18,6 +20,8 @@ export class UserService {
     private readonly prisma: PrismaService,
     // private readonly emailService: EmailService,
     private eventEmitter: EventEmitter2,
+    private jwtService: JwtService,
+    private config: ConfigService,
   ) {}
 
   // ================= REGISTER USER =================
@@ -30,14 +34,18 @@ export class UserService {
         "Password and confirm password doesn't match",
       );
     }
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(
+      password,
+      Number(this.config.get('bcryptSaltRounds')),
+    );
 
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
       include: { normalUser: true },
     });
 
-    const verifyCode = generateVerifyCode();
+    const code = generateVerifyCode();
+    const verifyCode = await bcrypt.hash(code.toString(), 10);
     const codeExpireIn = new Date(Date.now() + 10 * 60000);
 
     // Already verified user
@@ -56,7 +64,7 @@ export class UserService {
             data: {
               password: hashedPassword,
               verifyCode,
-              codeExpireIn,
+              verifyCodeExpireAt: codeExpireIn,
             },
           });
 
@@ -80,7 +88,7 @@ export class UserService {
               password: hashedPassword,
               role: UserRole.USER,
               verifyCode,
-              codeExpireIn,
+              verifyCodeExpireAt: codeExpireIn,
             },
           });
 
@@ -107,7 +115,7 @@ export class UserService {
       this.eventEmitter.emit(EMAIL_EVENTS.USER_CREATED, {
         email: email,
         name: result.normalUser.name,
-        verifyCode: result.user.verifyCode,
+        verifyCode: code,
       });
 
       return result.normalUser;
@@ -127,24 +135,37 @@ export class UserService {
       where: { email },
     });
 
-    if (!user) {
-      throw new AppError(HttpStatus.NOT_FOUND, 'User not found');
+    if (!user || !user.verifyCode) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid code');
     }
 
-    if (user.verifyCode !== code) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'Code not matched');
-    }
-
-    if (user.codeExpireIn && user.codeExpireIn < new Date()) {
+    if (user.verifyCodeExpireAt && user.verifyCodeExpireAt < new Date()) {
       throw new AppError(
         HttpStatus.BAD_REQUEST,
-        'This code is expired, please resend verify code',
+        'Code expired, please request a new one',
       );
     }
-    return this.prisma.user.update({
+
+    const isMatch = await bcrypt.compare(code.toString(), user.verifyCode);
+
+    if (!isMatch) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid code');
+    }
+
+    const result = await this.prisma.user.update({
       where: { email },
-      data: { isVerified: true },
+      data: {
+        isVerified: true,
+        verifyCode: null,
+        verifyCodeExpireAt: null,
+      },
     });
+
+    const tokens = await this.generateTokens(result);
+
+    return {
+      ...tokens,
+    };
   }
 
   async resendRegisterVerifyCode(dto: ResendCodeDTO) {
@@ -171,8 +192,8 @@ export class UserService {
     await this.prisma.user.update({
       where: { email: dto.email },
       data: {
-        verifyCode,
-        codeExpireIn,
+        verifyCode: verifyCode.toString(),
+        verifyCodeExpireAt: codeExpireIn,
       },
     });
 
@@ -239,5 +260,26 @@ export class UserService {
     await this.prisma.user.delete({
       where: { id },
     });
+  }
+
+  // generate tokens
+  private generateTokens(user: any) {
+    const payload = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      profileId: user.profileId,
+    };
+
+    return {
+      accessToken: this.jwtService.sign(payload, {
+        secret: this.config.get('jwt.accessSecret'),
+        expiresIn: this.config.get('jwt.accessExpiresIn'),
+      }),
+      refreshToken: this.jwtService.sign(payload, {
+        secret: this.config.get('jwt.refreshSecret'),
+        expiresIn: this.config.get('jwt.refreshExpiresIn'),
+      }),
+    };
   }
 }

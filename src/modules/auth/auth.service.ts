@@ -15,6 +15,7 @@ import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface
 import { PrismaService } from 'src/prisma/prisma.service';
 import { EMAIL_EVENTS } from '../email/constant/event.constants';
 import { EmailService } from '../email/emai.service';
+import { generateResetCode } from './helpers/generateResetCode';
 
 @Injectable()
 export class AuthService {
@@ -73,15 +74,39 @@ export class AuthService {
 
   // refresh token --------------------
   async refreshToken(token: string) {
-    const decoded = this.jwtService.verify(token, {
-      secret: this.config.get('jwt.refreshSecret'),
-    }) as JwtDecodedUser;
+    let decoded: JwtDecodedUser;
+
+    try {
+      decoded = this.jwtService.verify(token, {
+        secret: this.config.get('jwt.refreshSecret'),
+      });
+    } catch (err) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
 
     const user = await this.prisma.user.findUnique({
       where: { id: decoded.id },
     });
 
-    if (!user) throw new NotFoundException('User not found');
+    if (!user || !user.refreshTokenHash) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const isValid = await bcrypt.compare(token, user.refreshTokenHash);
+
+    if (!isValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    if (user.passwordChangedAt) {
+      const changedAt = Math.floor(
+        new Date(user.passwordChangedAt).getTime() / 1000,
+      );
+
+      if (decoded.iat < changedAt) {
+        throw new UnauthorizedException('Session expired');
+      }
+    }
 
     return this.generateTokens(user);
   }
@@ -105,7 +130,7 @@ export class AuthService {
 
     if (!user) throw new NotFoundException('User not found');
 
-    if (!user.isResetVerified) {
+    if (!user.isResetCodeVerified) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'Verify reset code first');
     }
 
@@ -149,14 +174,14 @@ export class AuthService {
     if (user.isDeleted) throw new ForbiddenException('User deleted');
     if (user.isBlocked) throw new ForbiddenException('User blocked');
 
-    const resetCode = this.generateResetCode();
+    const resetCode = generateResetCode();
 
     await this.prisma.user.update({
       where: { email },
       data: {
-        resetCode,
-        isResetVerified: false,
-        codeExpireIn: new Date(Date.now() + 5 * 60 * 1000),
+        resetCode: resetCode.toString(),
+        isResetCodeVerified: false,
+        resetCodeExpireAt: new Date(Date.now() + 5 * 60 * 1000),
       },
     });
 
@@ -168,22 +193,22 @@ export class AuthService {
     this.eventEmitter.emit(EMAIL_EVENTS.FORGOT_PASSWORD, {
       email: email,
       name: user.normalUser.name,
-      verifyCode: user.verifyCode,
+      verifyCode: user.resetCode,
     });
 
     return { message: 'Reset code sent' };
   }
 
   // verify reset otp
-  async verifyResetOtp(email: string, resetCode: number) {
+  async verifyResetOtp(email: string, resetCode: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
 
     if (!user) throw new NotFoundException('User not found');
 
-    if (!user.codeExpireIn) {
+    if (!user.resetCodeExpireAt) {
       return;
     }
-    if (user.codeExpireIn < new Date()) {
+    if (user.resetCodeExpireAt < new Date()) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'Code expired');
     }
 
@@ -193,7 +218,7 @@ export class AuthService {
 
     await this.prisma.user.update({
       where: { email },
-      data: { isResetVerified: true },
+      data: { isResetCodeVerified: true },
     });
 
     return true;
@@ -205,14 +230,14 @@ export class AuthService {
 
     if (!user) throw new NotFoundException('User not found');
 
-    const resetCode = this.generateResetCode();
+    const resetCode = generateResetCode();
 
     await this.prisma.user.update({
       where: { email },
       data: {
         resetCode,
-        isResetVerified: false,
-        codeExpireIn: new Date(Date.now() + 5 * 60 * 1000),
+        isResetCodeVerified: false,
+        resetCodeExpireAt: new Date(Date.now() + 5 * 60 * 1000),
       },
     });
 
@@ -225,12 +250,7 @@ export class AuthService {
     return null;
   }
 
-  // utils ----------------
-  private generateResetCode(): number {
-    return Math.floor(100000 + Math.random() * 900000);
-  }
-
-  private generateTokens(user: any) {
+  private async generateTokens(user: any) {
     const payload = {
       id: user.id,
       email: user.email,
@@ -238,15 +258,28 @@ export class AuthService {
       profileId: user.profileId,
     };
 
+    const accessToken = this.jwtService.sign(payload, {
+      secret: this.config.get('jwt.accessSecret'),
+      expiresIn: this.config.get('jwt.accessExpiresIn'),
+    });
+
+    const refreshToken = this.jwtService.sign(payload, {
+      secret: this.config.get('jwt.refreshSecret'),
+      expiresIn: this.config.get('jwt.refreshExpiresIn'),
+    });
+
+    const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        refreshTokenHash: hashedRefreshToken,
+      },
+    });
+
     return {
-      accessToken: this.jwtService.sign(payload, {
-        secret: this.config.get('jwt.accessSecret'),
-        expiresIn: this.config.get('jwt.accessExpiresIn'),
-      }),
-      refreshToken: this.jwtService.sign(payload, {
-        secret: this.config.get('jwt.refreshSecret'),
-        expiresIn: this.config.get('jwt.refreshExpiresIn'),
-      }),
+      accessToken,
+      refreshToken,
     };
   }
 }

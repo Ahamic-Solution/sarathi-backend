@@ -3,6 +3,6 @@ export interface JwtDecodedUser {
   profileId: string;
   email: string;
   role: string;
-  iat?: number;
-  exp?: number;
+  iat: number;
+  exp: number;
 }

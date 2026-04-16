@@ -70,7 +70,7 @@ export class AuthController {
 
   // verify reset otp
   @Post('verify-reset-otp')
-  async verifyResetOtp(@Body() payload: { email: string; resetCode: number }) {
+  async verifyResetOtp(@Body() payload: { email: string; resetCode: string }) {
     const result = await this.authService.verifyResetOtp(
       payload.email,
       payload.resetCode,
