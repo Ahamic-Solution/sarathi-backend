@@ -9,6 +9,7 @@ import { generateVerifyCode } from 'src/common/helpers/generateVerifyCode';
 import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { EMAIL_EVENTS } from '../email/constant/event.constants';
+import { OtpService } from '../otp/otp.service';
 import { RegisterUserDto } from './dto/register-user.dto';
 import { ResendCodeDTO } from './dto/resend_code.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -22,6 +23,7 @@ export class UserService {
     private eventEmitter: EventEmitter2,
     private jwtService: JwtService,
     private config: ConfigService,
+    private optService: OtpService,
   ) {}
 
   // ================= REGISTER USER =================
@@ -110,12 +112,12 @@ export class UserService {
           return { user, normalUser };
         });
       }
-
+      const otp = await this.optService.generateOtp('signup', email);
       // send email for otp
       this.eventEmitter.emit(EMAIL_EVENTS.USER_CREATED, {
         email: email,
         name: result.normalUser.name,
-        verifyCode: code,
+        verifyCode: otp,
       });
 
       return result.normalUser;

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { RedisModule } from 'src/infra/redis/redis.module';
 import { EmailModule } from 'src/modules/email/emai.module';
 import configuration from '../config';
 import { AuthModule } from '../modules/auth/auth.module';
@@ -18,6 +19,7 @@ import { AppService } from './app.service';
     }),
     // event listeners
     EventEmitterModule.forRoot(),
+    RedisModule,
     UserModule,
     PrismaModule,
     EmailModule,
