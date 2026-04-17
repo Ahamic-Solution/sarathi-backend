@@ -130,44 +130,85 @@ export class UserService {
   }
 
   // ================= VERIFY CODE =================
+  // async verifyCode(dto: verifyCodeDto) {
+  //   const { email, code } = dto;
+
+  //   const user = await this.prisma.user.findUnique({
+  //     where: { email },
+  //   });
+
+  //   if (!user || !user.verifyCode) {
+  //     throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid code');
+  //   }
+
+  //   if (user.verifyCodeExpireAt && user.verifyCodeExpireAt < new Date()) {
+  //     throw new AppError(
+  //       HttpStatus.BAD_REQUEST,
+  //       'Code expired, please request a new one',
+  //     );
+  //   }
+
+  //   const isMatch = await bcrypt.compare(code.toString(), user.verifyCode);
+
+  //   if (!isMatch) {
+  //     throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid code');
+  //   }
+
+  //   const result = await this.prisma.user.update({
+  //     where: { email },
+  //     data: {
+  //       isVerified: true,
+  //       verifyCode: null,
+  //       verifyCodeExpireAt: null,
+  //     },
+  //   });
+
+  //   const tokens = await this.generateTokens(result);
+
+  //   return {
+  //     ...tokens,
+  //   };
+  // }
+
   async verifyCode(dto: verifyCodeDto) {
     const { email, code } = dto;
 
+    // 1. Check user exists
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
 
-    if (!user || !user.verifyCode) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid code');
+    if (!user) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid request');
     }
 
-    if (user.verifyCodeExpireAt && user.verifyCodeExpireAt < new Date()) {
-      throw new AppError(
-        HttpStatus.BAD_REQUEST,
-        'Code expired, please request a new one',
-      );
+    if (user.isVerified) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'User already verified');
     }
 
-    const isMatch = await bcrypt.compare(code.toString(), user.verifyCode);
+    // 2. 🔥 VERIFY OTP FROM REDIS
+    const isValid = await this.optService.verifyOtp(
+      'signup',
+      email,
+      code.toString(),
+    );
 
-    if (!isMatch) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid code');
+    if (!isValid) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid or expired OTP');
     }
 
-    const result = await this.prisma.user.update({
+    // 3. Update user verification
+    const updatedUser = await this.prisma.user.update({
       where: { email },
       data: {
         isVerified: true,
-        verifyCode: null,
-        verifyCodeExpireAt: null,
       },
     });
 
-    const tokens = await this.generateTokens(result);
+    // 4. Generate tokens (optional: auto-login after verify)
+    const tokens = await this.generateTokens(updatedUser);
 
-    return {
-      ...tokens,
-    };
+    return tokens;
   }
 
   async resendRegisterVerifyCode(dto: ResendCodeDTO) {

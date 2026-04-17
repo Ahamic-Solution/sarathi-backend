@@ -46,7 +46,6 @@ export class OtpService {
 
   async verifyOtp(type: string, target: string, otp: string): Promise<boolean> {
     const data = await this.redis.get<any>(this.key(type, target));
-
     if (!data) return false;
 
     if (data.attempts >= this.MAX_ATTEMPTS) {
