@@ -5,7 +5,6 @@ import { JwtService } from '@nestjs/jwt';
 import { UserRole } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { AppError } from 'src/common/errors/app-error';
-import { generateVerifyCode } from 'src/common/helpers/generateVerifyCode';
 import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { EMAIL_EVENTS } from '../email/constant/event.constants';
@@ -45,10 +44,6 @@ export class UserService {
       where: { email },
       include: { normalUser: true },
     });
-
-    const code = generateVerifyCode();
-    const verifyCode = await bcrypt.hash(code.toString(), 10);
-    const codeExpireIn = new Date(Date.now() + 10 * 60000);
 
     // Already verified user
     if (existingUser && existingUser.isVerified) {
@@ -108,7 +103,13 @@ export class UserService {
           return { user, normalUser };
         });
       }
-      const otp = await this.optService.generateOtp('signup', email);
+      let otp: string;
+
+      try {
+        otp = await this.optService.generateOtp('signup', email);
+      } catch (error) {
+        throw new AppError(HttpStatus.TOO_MANY_REQUESTS, error.message);
+      }
       // send email for otp
       this.eventEmitter.emit(EMAIL_EVENTS.USER_CREATED, {
         email: email,

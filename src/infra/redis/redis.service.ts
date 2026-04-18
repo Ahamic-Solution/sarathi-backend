@@ -37,4 +37,8 @@ export class RedisService {
   async expire(key: string, ttl: number) {
     return this.redis.expire(key, ttl);
   }
+
+  async ttl(key: string): Promise<number> {
+    return this.redis.ttl(key);
+  }
 }

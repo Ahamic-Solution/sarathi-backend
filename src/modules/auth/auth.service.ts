@@ -201,31 +201,6 @@ export class AuthService {
     return null;
   }
 
-  // verify reset otp
-  async verifyResetOtp(email: string, otp: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
-
-    if (!user) throw new NotFoundException('User not found');
-
-    if (user.isDeleted)
-      throw new AppError(HttpStatus.FORBIDDEN, 'User deleted');
-
-    if (user.isBlocked)
-      throw new AppError(HttpStatus.FORBIDDEN, 'User blocked');
-
-    const isValid = await this.optService.verifyOtp(
-      'reset-password',
-      email,
-      otp,
-    );
-
-    if (!isValid) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid or expired OTP');
-    }
-
-    return true;
-  }
-
   // resend reset code
   async resendResetCode(email: string) {
     const user = await this.prisma.user.findUnique({

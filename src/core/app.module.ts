@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { RedisModule } from 'src/infra/redis/redis.module';
 import { EmailModule } from 'src/modules/email/emai.module';
 import configuration from '../config';
@@ -16,6 +17,14 @@ import { AppService } from './app.service';
       isGlobal: true,
       load: configuration,
       envFilePath: '.env',
+    }),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60,
+          limit: 10,
+        },
+      ],
     }),
     // event listeners
     EventEmitterModule.forRoot(),

@@ -6,6 +6,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
 import type { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
@@ -14,7 +15,6 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
-
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -58,26 +58,13 @@ export class AuthController {
   }
 
   // forgot password
+  @Throttle({ default: { limit: 3, ttl: 60 } })
   @Post('forgot-password')
   async forgotPassword(@Body('email') email: string) {
     const result = await this.authService.forgotPassword(email);
     return {
       statusCode: 200,
       message: 'Forgot password process initiated',
-      data: result,
-    };
-  }
-
-  // verify reset otp
-  @Post('verify-reset-otp')
-  async verifyResetOtp(@Body() payload: { email: string; resetCode: string }) {
-    const result = await this.authService.verifyResetOtp(
-      payload.email,
-      payload.resetCode,
-    );
-    return {
-      statusCode: HttpStatus.OK,
-      message: 'Reset OTP verified successfully',
       data: result,
     };
   }
