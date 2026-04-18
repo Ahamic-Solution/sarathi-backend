@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { createHash, randomInt } from 'crypto';
+import { AppError } from 'src/common/errors/app-error';
 import { RedisService } from '../../infra/redis/redis.service';
 
 @Injectable()
@@ -30,13 +31,28 @@ export class OtpService {
     //  block check
     const blocked = await this.redis.get(this.blockKey(type, target));
     if (blocked) {
-      throw new Error('Too many failed attempts. Try again later.');
+      throw new AppError(
+        HttpStatus.TOO_MANY_REQUESTS,
+        'Too many failed attempts. Try again later.',
+      );
     }
 
     //  cooldown check
     const cooldown = await this.redis.get(this.cooldownKey(type, target));
     if (cooldown) {
-      throw new Error('Please wait before requesting another OTP');
+      throw new AppError(500, 'Please wait before requesting another OTP');
+    }
+
+    const dailyKey = this.dailyLimitKey(type, target);
+
+    const count = await this.redis.increment(dailyKey);
+
+    if (count === 1) {
+      await this.redis.expire(dailyKey, 86400); // 24h
+    }
+
+    if (count > 10) {
+      throw new Error('Daily OTP limit exceeded');
     }
 
     //  6-digit OTP
@@ -83,5 +99,10 @@ export class OtpService {
 
     await this.redis.del(key);
     return true;
+  }
+
+  // daily limit
+  private dailyLimitKey(type: string, target: string) {
+    return `otp:daily:${type}:${target}`;
   }
 }

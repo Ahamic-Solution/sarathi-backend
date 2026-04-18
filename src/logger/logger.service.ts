@@ -1,25 +1,24 @@
 import { Injectable, LoggerService } from '@nestjs/common';
-import { logger, errorLogger } from './logger';
+import { logger } from './logger';
 
 @Injectable()
 export class AppLogger implements LoggerService {
-  log(message: string) {
-    logger.info(message);
+  log(message: string, meta?: Record<string, any>) {
+    logger.info(message, meta);
+  }
+  error(message: string, trace?: string, meta?: Record<string, any>) {
+    logger.error(message, { trace, ...meta });
   }
 
-  error(message: string, trace?: string) {
-    errorLogger.error(`${message} ${trace || ''}`);
+  warn(message: string, meta?: Record<string, any>) {
+    logger.warn(message, meta);
   }
 
-  warn(message: string) {
-    logger.warn(message);
+  debug(message: string, meta?: Record<string, any>) {
+    logger.debug(message, meta);
   }
 
-  debug(message: string) {
-    logger.debug?.(message);
-  }
-
-  verbose(message: string) {
-    logger.verbose?.(message);
+  verbose(message: string, meta?: Record<string, any>) {
+    logger.verbose(message, meta);
   }
 }

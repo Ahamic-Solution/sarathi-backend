@@ -1,58 +1,50 @@
 import * as path from 'path';
 import { createLogger, format, transports } from 'winston';
-const DailyRotateFile = require('winston-daily-rotate-file'); // ✅ Fix import
+import DailyRotateFile from 'winston-daily-rotate-file';
 
-const { combine, timestamp, label, printf, colorize } = format;
+const { combine, timestamp, printf, colorize, errors, json } = format;
 
-const logFormat = printf(({ level, message, label, timestamp }) => {
-  const date = new Date(timestamp as string);
-  const time = `${date.getHours()}:${date.getMinutes()}:${date.getSeconds()}`;
-  return `${date.toDateString()} ${time} [${label}] ${level}: ${message}`;
-});
+const isProd = process.env.NODE_ENV === 'production';
 
 const logDir = path.join(process.cwd(), 'logs');
 
-export const logger = createLogger({
-  level: 'info',
-  format: combine(label({ label: 'NestJS App' }), timestamp(), logFormat),
-  transports: [
-    new transports.Console({
-      format: combine(
-        colorize(), // ✅ colorful logs
-        label({ label: 'NestJS App' }),
-        timestamp(),
-        logFormat,
-      ),
-    }),
-    new transports.File({
-      filename: path.join(logDir, 'successes', 'app-success.log'),
-      level: 'info',
-    }),
-    new DailyRotateFile({
-      filename: path.join(logDir, 'successes', 'app-%DATE%-success.log'),
-      datePattern: 'YYYY-MM-DD',
-      zippedArchive: true,
-      maxSize: '20m',
-      maxFiles: '14d',
-      level: 'info',
-    }),
-  ],
+const devFormat = printf(({ level, message, timestamp, ...meta }) => {
+  return `${timestamp} ${level}: ${message} ${
+    Object.keys(meta).length ? JSON.stringify(meta) : ''
+  }`;
 });
 
-export const errorLogger = createLogger({
-  level: 'error',
-  format: combine(label({ label: 'NestJS App' }), timestamp(), logFormat),
+export const logger = createLogger({
+  level: isProd ? 'info' : 'debug',
+
+  format: combine(
+    timestamp(),
+    errors({ stack: true }),
+    isProd ? json() : devFormat,
+  ),
+
   transports: [
     new transports.Console({
-      format: combine(colorize(), timestamp(), logFormat),
+      format: isProd
+        ? combine(timestamp(), json())
+        : combine(colorize(), timestamp(), devFormat),
     }),
+
     new DailyRotateFile({
-      filename: path.join(logDir, 'errors', 'app-%DATE%-error.log'),
+      filename: path.join(logDir, 'app-%DATE%.log'),
       datePattern: 'YYYY-MM-DD',
       zippedArchive: true,
       maxSize: '20m',
       maxFiles: '14d',
+    }),
+
+    new DailyRotateFile({
+      filename: path.join(logDir, 'error-%DATE%.log'),
       level: 'error',
+      datePattern: 'YYYY-MM-DD',
+      zippedArchive: true,
+      maxSize: '20m',
+      maxFiles: '30d',
     }),
   ],
 });
