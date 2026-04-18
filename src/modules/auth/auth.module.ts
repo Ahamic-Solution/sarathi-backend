@@ -5,6 +5,7 @@ import { StringValue } from 'ms';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
 import { PrismaModule } from 'src/prisma/prisma.module';
 import { EmailModule } from '../email/emai.module';
+import { OtpModule } from '../otp/otp.module';
 import { UserModule } from '../user/user.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -13,6 +14,7 @@ import { AuthService } from './auth.service';
     PrismaModule, // ✅ IMPORTANT
     EmailModule,
     ConfigModule,
+    OtpModule,
     forwardRef(() => UserModule),
 
     JwtModule.registerAsync({

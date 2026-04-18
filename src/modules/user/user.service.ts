@@ -65,8 +65,6 @@ export class UserService {
             where: { id: existingUser.id },
             data: {
               password: hashedPassword,
-              verifyCode,
-              verifyCodeExpireAt: codeExpireIn,
             },
           });
 
@@ -89,8 +87,6 @@ export class UserService {
               email,
               password: hashedPassword,
               role: UserRole.USER,
-              verifyCode,
-              verifyCodeExpireAt: codeExpireIn,
             },
           });
 
@@ -130,45 +126,6 @@ export class UserService {
   }
 
   // ================= VERIFY CODE =================
-  // async verifyCode(dto: verifyCodeDto) {
-  //   const { email, code } = dto;
-
-  //   const user = await this.prisma.user.findUnique({
-  //     where: { email },
-  //   });
-
-  //   if (!user || !user.verifyCode) {
-  //     throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid code');
-  //   }
-
-  //   if (user.verifyCodeExpireAt && user.verifyCodeExpireAt < new Date()) {
-  //     throw new AppError(
-  //       HttpStatus.BAD_REQUEST,
-  //       'Code expired, please request a new one',
-  //     );
-  //   }
-
-  //   const isMatch = await bcrypt.compare(code.toString(), user.verifyCode);
-
-  //   if (!isMatch) {
-  //     throw new AppError(HttpStatus.BAD_REQUEST, 'Invalid code');
-  //   }
-
-  //   const result = await this.prisma.user.update({
-  //     where: { email },
-  //     data: {
-  //       isVerified: true,
-  //       verifyCode: null,
-  //       verifyCodeExpireAt: null,
-  //     },
-  //   });
-
-  //   const tokens = await this.generateTokens(result);
-
-  //   return {
-  //     ...tokens,
-  //   };
-  // }
 
   async verifyCode(dto: verifyCodeDto) {
     const { email, code } = dto;
@@ -186,7 +143,7 @@ export class UserService {
       throw new AppError(HttpStatus.BAD_REQUEST, 'User already verified');
     }
 
-    // 2. 🔥 VERIFY OTP FROM REDIS
+    // 2. VERIFY OTP FROM REDIS
     const isValid = await this.optService.verifyOtp(
       'signup',
       email,
@@ -223,32 +180,25 @@ export class UserService {
         },
       },
     });
+
     if (!user) {
       throw new AppError(HttpStatus.NOT_FOUND, 'User not found');
     }
+
     if (user.isVerified) {
       throw new AppError(HttpStatus.CONFLICT, 'This account already verified');
     }
-    const verifyCode = generateVerifyCode();
-    const codeExpireIn = new Date(Date.now() + 10 * 60000);
-
-    await this.prisma.user.update({
-      where: { email: dto.email },
-      data: {
-        verifyCode: verifyCode.toString(),
-        verifyCodeExpireAt: codeExpireIn,
-      },
-    });
 
     if (!user.normalUser) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'User profile not found');
     }
 
-    // send email for otp
+    const otp = await this.optService.generateOtp('signup', user.email);
+
     this.eventEmitter.emit(EMAIL_EVENTS.USER_CREATED, {
       email: user.email,
       name: user.normalUser.name,
-      verifyCode: verifyCode,
+      verifyCode: otp,
     });
   }
 
