@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+
 import { RedisModule } from 'src/infra/redis/redis.module';
 import { EmailModule } from 'src/modules/email/emai.module';
 import configuration from '../config';
@@ -10,14 +12,15 @@ import { UserModule } from '../modules/user/user.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+
 @Module({
   imports: [
-    //  Load environment + custom config globally-------------------
     ConfigModule.forRoot({
       isGlobal: true,
       load: configuration,
       envFilePath: '.env',
     }),
+
     ThrottlerModule.forRoot({
       throttlers: [
         {
@@ -26,15 +29,25 @@ import { AppService } from './app.service';
         },
       ],
     }),
-    // event listeners
+
     EventEmitterModule.forRoot(),
+
     RedisModule,
     UserModule,
     PrismaModule,
     EmailModule,
     AuthModule,
   ],
+
   controllers: [AppController],
-  providers: [AppService],
+
+  providers: [
+    AppService,
+
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}
