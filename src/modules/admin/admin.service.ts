@@ -177,6 +177,24 @@ export class AdminService {
     };
   }
 
+  // get all single admin
+  async getSingleAdminFromDB(id: string) {
+    const result = await this.prisma.admin.findUnique({
+      where: { id: id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            isActive: true,
+            role: true,
+          },
+        },
+      },
+    });
+    return result;
+  }
+
   // change admin status into db
   async changeAdminStatusIntoDB(userId: string) {
     const user = await this.prisma.user.findUnique({
