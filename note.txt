@@ -1,3 +1,6 @@
 npx prisma migrate dev --name add-user-product
 npx prisma generate
 nest g resource modules/auth
+
+docker
+docker start redis-server
