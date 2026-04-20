@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
-import { ContentManagerService } from './content-manager.service';
+import { AuthModule } from '../auth/auth.module';
 import { ContentManagerController } from './content-manager.controller';
+import { ContentManagerService } from './content-manager.service';
 
 @Module({
+  imports: [AuthModule],
   controllers: [ContentManagerController],
   providers: [ContentManagerService],
 })

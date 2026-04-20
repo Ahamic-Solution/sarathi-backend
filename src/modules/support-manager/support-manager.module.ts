@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
-import { SupportManagerService } from './support-manager.service';
+import { AuthModule } from '../auth/auth.module';
 import { SupportManagerController } from './support-manager.controller';
+import { SupportManagerService } from './support-manager.service';
 
 @Module({
+  imports: [AuthModule],
   controllers: [SupportManagerController],
   providers: [SupportManagerService],
 })
