@@ -1,34 +1,64 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { User, UserRole } from '@prisma/client';
+import { Roles } from 'src/common/decorators/roles.decorator';
+import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
+import { RolesGuard } from 'src/common/guards/roles-guard';
 import { AdminService } from './admin.service';
 import { CreateAdminDto } from './dto/create-admin.dto';
-import { UpdateAdminDto } from './dto/update-admin.dto';
 
 @Controller('admin')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
-  @Post()
-  create(@Body() createAdminDto: CreateAdminDto) {
-    return this.adminService.create(createAdminDto);
+  // create admin ====================>
+  @Post('create-admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN)
+  async createAdmin(@Body() dto: CreateAdminDto) {
+    const result = await this.adminService.createAdminIntoDb(dto);
+    return {
+      statusCode: 201,
+      message: 'Admin created successfully',
+      data: result,
+    };
   }
 
-  @Get()
-  findAll() {
-    return this.adminService.findAll();
+  // get all admin ==========================>
+  @Get('get-all-admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN)
+  async getAllAdmin(@Query() query: Record<string, unknown>) {
+    const result = await this.adminService.getAllAdminFromDB(query);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'All admin retrieved successfully',
+      data: result,
+    };
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.adminService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateAdminDto: UpdateAdminDto) {
-    return this.adminService.update(+id, updateAdminDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.adminService.remove(+id);
+  // change admin status ===================================>
+  @Patch('/change-status/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN)
+  async changeAdminStatus(@Param() id: string) {
+    const result = await this.adminService.changeAdminStatusIntoDB(id);
+    const message = (result?.user as User).isActive
+      ? 'Admin activated successfully'
+      : 'Admin deactivated successfully';
+    return {
+      statusCode: HttpStatus.OK,
+      message,
+      data: result,
+    };
   }
 }

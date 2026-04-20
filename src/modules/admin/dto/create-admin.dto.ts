@@ -2,16 +2,12 @@ import { Gender } from '@prisma/client';
 import {
   IsEmail,
   IsEnum,
-  IsMongoId,
   IsNotEmpty,
   IsNumber,
   IsString,
 } from 'class-validator';
 // make changes
 export class CreateAdminDto {
-  @IsMongoId({ message: 'UserId must be a mongodb id' })
-  @IsNotEmpty({ message: 'User id is required' })
-  user: string;
   @IsNotEmpty({ message: 'Name is required' })
   @IsString({ message: 'Name must be a string' })
   name: string;

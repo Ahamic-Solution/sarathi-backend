@@ -34,13 +34,14 @@ model User {
   isDeleted         Boolean  @default(false)
   isBlocked         Boolean  @default(false)
   isVerified        Boolean  @default(false)
-
+  isActive Boolean @default(true)
   passwordChangedAt DateTime?
   refreshTokenHash  String?
   lastLoginAt       DateTime?
 
   normalUser        NormalUser?
   superAdmin        SuperAdmin?
+  admin Admin?
 
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
@@ -76,6 +77,24 @@ model SuperAdmin {
   email String
   profle_image String? @default("")
   phone String? @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // relation
+  userId String @unique
+  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
+}
+
+
+model Admin {
+  id String @id @default(uuid())
+  name String
+  email String
+  profle_image String? @default("")
+  phone String? @default("")
+  age Int? 
+  Gender Gender? 
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
