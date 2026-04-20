@@ -9,7 +9,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { User, UserRole } from '@prisma/client';
+import { UserRole } from '@prisma/client';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
 import { RolesGuard } from 'src/common/guards/roles-guard';
@@ -27,7 +27,7 @@ export class AdminController {
   async createAdmin(@Body() dto: CreateAdminDto) {
     const result = await this.adminService.createAdminIntoDb(dto);
     return {
-      statusCode: 201,
+      statusCode: HttpStatus.CREATED,
       message: 'Admin created successfully',
       data: result,
     };
@@ -50,11 +50,14 @@ export class AdminController {
   @Patch('/change-status/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPER_ADMIN)
-  async changeAdminStatus(@Param() id: string) {
+  async changeAdminStatus(@Param('id') id: string) {
     const result = await this.adminService.changeAdminStatusIntoDB(id);
-    const message = (result?.user as User).isActive
+    const isActive = result?.user?.isActive;
+
+    const message = isActive
       ? 'Admin activated successfully'
       : 'Admin deactivated successfully';
+
     return {
       statusCode: HttpStatus.OK,
       message,

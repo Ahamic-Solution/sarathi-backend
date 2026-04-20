@@ -1,12 +1,20 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Prisma, UserRole } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 import { AppError } from 'src/common/errors/app-error';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { EMAIL_EVENTS } from '../email/constant/event.constants';
 import { CreateAdminDto } from './dto/create-admin.dto';
 
 @Injectable()
 export class AdminService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private config: ConfigService,
+    private eventEmitter: EventEmitter2,
+  ) {}
 
   async createAdminIntoDb(dto: CreateAdminDto) {
     const { password, confirmPassword, ...adminData } = dto;
@@ -26,12 +34,17 @@ export class AdminService {
       throw new AppError(HttpStatus.BAD_REQUEST, 'This email already exist');
     }
 
+    const hashedPassword = await bcrypt.hash(
+      password,
+      Number(this.config.get('bcryptSaltRounds')),
+    );
+
     try {
       const result = await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({
           data: {
             email: dto.email,
-            password: dto.password,
+            password: hashedPassword,
             role: UserRole.ADMIN,
             isVerified: true,
           },
@@ -51,6 +64,13 @@ export class AdminService {
           },
         });
 
+        // send email for credential
+        this.eventEmitter.emit(EMAIL_EVENTS.ADMIN_CREATED, {
+          name: admin.name,
+          email: admin.email,
+          password: password,
+        });
+
         return admin;
       });
 
@@ -65,56 +85,81 @@ export class AdminService {
 
   // get all admin
   async getAllAdminFromDB(query: Record<string, any>) {
-    const {
-      searchTerm,
-      gender,
-      isActive,
-      page = 1,
-      limit = 10,
-      sortBy,
-      sortOrder,
-    } = query;
+    const safePage = Math.max(Number(query.page) || 1, 1);
+    const safeLimit = Math.min(Math.max(Number(query.limit) || 10, 1), 100);
+    const skip = (safePage - 1) * safeLimit;
 
-    const skip = (page - 1) * limit;
+    const searchTerm = query.searchTerm?.trim();
+    const gender = query.gender;
+    const sortBy = query.sortBy;
+    const sortOrder: Prisma.SortOrder =
+      query.sortOrder === 'asc' ? 'asc' : 'desc';
 
-    const where: any = {
-      AND: [],
+    const parseBoolean = (value: any): boolean | undefined => {
+      if (value === 'true' || value === true) return true;
+      if (value === 'false' || value === false) return false;
+      return undefined;
     };
 
-    // Search
+    const isActive = parseBoolean(query.isActive);
+
+    const allowedSortFields = ['name', 'createdAt', 'gender'];
+    let orderBy: Prisma.AdminOrderByWithRelationInput = { createdAt: 'desc' };
+
+    if (sortBy && allowedSortFields.includes(sortBy)) {
+      orderBy = {
+        [sortBy]: sortOrder,
+      };
+    }
+
+    const where: any = {};
+
     if (searchTerm) {
-      where.AND.push({
-        OR: [
-          { name: { contains: searchTerm, mode: 'insensitive' } },
-          { user: { email: { contains: searchTerm, mode: 'insensitive' } } },
-        ],
-      });
+      where.OR = [
+        {
+          name: {
+            contains: searchTerm,
+            mode: 'insensitive',
+          },
+        },
+        {
+          user: {
+            email: {
+              contains: searchTerm,
+              mode: 'insensitive',
+            },
+          },
+        },
+      ];
     }
 
     if (gender) {
-      where.AND.push({ gender });
+      where.gender = gender;
     }
 
     if (isActive !== undefined) {
-      where.AND.push({
-        user: {
-          isActive: isActive === 'true' || isActive === true,
-        },
-      });
+      where.user = {
+        ...(where.user || {}),
+        isActive,
+      };
     }
 
+    // --- Query execution ---
     const [admins, total] = await Promise.all([
       this.prisma.admin.findMany({
         where,
         skip,
-        take: Number(limit),
-        orderBy: sortBy
-          ? {
-              [sortBy]: sortOrder === 'asc' ? 'asc' : 'desc',
-            }
-          : { createdAt: 'desc' },
+        take: safeLimit,
+        orderBy,
         include: {
-          user: true,
+          user: {
+            select: {
+              id: true,
+              email: true,
+              isActive: true,
+              role: true,
+            },
+          },
         },
       }),
 
@@ -123,17 +168,16 @@ export class AdminService {
 
     return {
       meta: {
-        page: Number(page),
-        limit: Number(limit),
+        page: safePage,
+        limit: safeLimit,
         total,
-        totalPage: Math.ceil(total / limit),
+        totalPage: Math.ceil(total / safeLimit),
       },
       result: admins,
     };
   }
 
   // change admin status into db
-
   async changeAdminStatusIntoDB(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -161,6 +205,5 @@ export class AdminService {
     return result;
   }
 
-
-  // 
+  //
 }

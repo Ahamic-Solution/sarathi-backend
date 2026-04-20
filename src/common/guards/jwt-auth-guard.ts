@@ -56,13 +56,22 @@ export class JwtAuthGuard implements CanActivate {
     // 🔥 Prisma user fetch
     const user = await this.prisma.user.findUnique({
       where: { id },
+      select: {
+        id: true,
+        role: true,
+        isVerified: true,
+        isBlocked: true,
+        isActive: true,
+        passwordChangedAt: true,
+      },
     });
 
     if (!user) throw new UnauthorizedException('User not found');
     if (!user.isVerified) throw new UnauthorizedException('User not verified');
     if (user.isBlocked) throw new UnauthorizedException('User is blocked');
-
-    // 🔥 Replace Mongoose static method
+    if (!user.isActive) {
+      throw new UnauthorizedException('User is inactive');
+    }
     if (
       user.passwordChangedAt &&
       this.isJWTIssuedBeforePasswordChange(user.passwordChangedAt, iat)
@@ -78,7 +87,6 @@ export class JwtAuthGuard implements CanActivate {
     return true;
   }
 
-  // 🔥 Utility function (replacement of Mongoose static method)
   private isJWTIssuedBeforePasswordChange(
     passwordChangedAt: Date,
     jwtIssuedAt: number,

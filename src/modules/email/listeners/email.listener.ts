@@ -4,6 +4,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import registrationSuccessEmailBody from 'src/modules/email/templates/registrationSuccessEmailBody';
 import { EMAIL_EVENTS } from '../constant/event.constants';
 import { EmailService } from '../emai.service';
+import adminCreationEmailBody from '../templates/adminCreationEmailBody';
 import resetPasswordEmailBody from '../templates/resetPasswordEmailBody';
 
 @Injectable()
@@ -34,6 +35,24 @@ export class EmailListener {
       email: payload.email,
       subject: 'সারথি - পাসওয়ার্ড রিসেট করার কোড!',
       html: resetPasswordEmailBody(payload.name, payload.verifyCode),
+    });
+  }
+
+  // forgot password
+  @OnEvent(EMAIL_EVENTS.FORGOT_PASSWORD)
+  async handleAdminCreate(payload: {
+    name: string;
+    email: string;
+    password: string;
+  }) {
+    await this.emailService.sendEmail({
+      email: payload.email,
+      subject: 'সারথি অ্যাডমিন প্যানেল: আপনার লগইন ক্রেডেনশিয়াল!',
+      html: adminCreationEmailBody(
+        payload.name,
+        payload.email,
+        payload.password,
+      ),
     });
   }
 }
