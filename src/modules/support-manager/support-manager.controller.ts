@@ -1,34 +1,72 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { SupportManagerService } from './support-manager.service';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { UserRole } from '@prisma/client';
+import { Roles } from 'src/common/decorators/roles.decorator';
+import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
+import { RolesGuard } from 'src/common/guards/roles-guard';
 import { CreateSupportManagerDto } from './dto/create-support-manager.dto';
-import { UpdateSupportManagerDto } from './dto/update-support-manager.dto';
+import { SupportManagerService } from './support-manager.service';
 
 @Controller('support-manager')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class SupportManagerController {
-  constructor(private readonly supportManagerService: SupportManagerService) {}
+  constructor(private readonly managerService: SupportManagerService) {}
 
-  @Post()
-  create(@Body() createSupportManagerDto: CreateSupportManagerDto) {
-    return this.supportManagerService.create(createSupportManagerDto);
+  @Post('create')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  async createSupportManager(@Body() dto: CreateSupportManagerDto) {
+    const result = await this.managerService.createSupportManagerIntoDb(dto);
+    return {
+      statusCode: HttpStatus.CREATED,
+      message: 'Support Manager created successfully',
+      data: result,
+    };
   }
 
-  @Get()
-  findAll() {
-    return this.supportManagerService.findAll();
+  @Get('get-all')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  async getAllSupportManagers(@Query() query: Record<string, unknown>) {
+    const result = await this.managerService.getAllSupportManagersFromDB(query);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Support Managers retrieved successfully',
+      data: result,
+    };
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.supportManagerService.findOne(+id);
+  @Get('get-single/:id')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  async getSingleSupportManager(@Param('id') id: string) {
+    const result = await this.managerService.getSingleSupportManagerFromDB(id);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Support Manager retrieved successfully',
+      data: result,
+    };
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateSupportManagerDto: UpdateSupportManagerDto) {
-    return this.supportManagerService.update(+id, updateSupportManagerDto);
-  }
+  @Patch('/change-status/:id')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  async changeStatus(@Param('id') id: string) {
+    const result =
+      await this.managerService.changeSupportManagerStatusIntoDB(id);
+    const message = result?.user?.isActive
+      ? 'Support Manager activated'
+      : 'Support Manager deactivated';
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.supportManagerService.remove(+id);
+    return {
+      statusCode: HttpStatus.OK,
+      message,
+      data: result,
+    };
   }
 }
