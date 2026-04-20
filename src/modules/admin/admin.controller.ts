@@ -46,6 +46,17 @@ export class AdminController {
     };
   }
 
+  @Get('get-single/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN)
+  async getSingleAdmin(@Param('id') id: string) {
+    const result = await this.adminService.getSingleAdminFromDB(id);
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Admin data retrieved successfully',
+      data: result,
+    };
+  }
   // change admin status ===================================>
   @Patch('/change-status/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
