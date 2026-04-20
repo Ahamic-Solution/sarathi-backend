@@ -5,6 +5,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 import { RedisModule } from 'src/infra/redis/redis.module';
+import { AdminModule } from 'src/modules/admin/admin.module';
 import { EmailModule } from 'src/modules/email/emai.module';
 import configuration from '../config';
 import { AuthModule } from '../modules/auth/auth.module';
@@ -37,6 +38,7 @@ import { AppService } from './app.service';
     PrismaModule,
     EmailModule,
     AuthModule,
+    AdminModule,
   ],
 
   controllers: [AppController],

@@ -1,9 +1,11 @@
 import { Gender } from '@prisma/client';
+import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsEnum,
   IsNotEmpty,
   IsNumber,
+  IsOptional,
   IsString,
 } from 'class-validator';
 // make changes
@@ -19,10 +21,16 @@ export class CreateAdminDto {
   phone?: string;
   @IsNumber({}, { message: 'Age must be a number' })
   age?: number;
+  @IsOptional()
   @IsString({ message: 'Profile image must be a string' })
   profile_image?: string;
+  @Transform(({ value }) => {
+    if (value === '' || value === null) return undefined;
+    return value;
+  })
+  @IsOptional()
   @IsEnum(Gender, { message: 'Gender must be male or female' })
-  gender?: Gender;
+  gender?: Gender | null;
   @IsString({ message: 'Password must be string' })
   @IsNotEmpty({ message: 'Password is required' })
   password: string;

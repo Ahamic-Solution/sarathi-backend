@@ -28,6 +28,7 @@ async function seed() {
           email,
           password: hashedPassword,
           role: UserRole.SUPER_ADMIN,
+          isVerified: true,
         },
       });
 

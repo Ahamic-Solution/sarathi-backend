@@ -21,7 +21,7 @@ export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
   // create admin ====================>
-  @Post('create-admin')
+  @Post('create')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPER_ADMIN)
   async createAdmin(@Body() dto: CreateAdminDto) {
@@ -34,7 +34,7 @@ export class AdminController {
   }
 
   // get all admin ==========================>
-  @Get('get-all-admin')
+  @Get('get-all')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.SUPER_ADMIN)
   async getAllAdmin(@Query() query: Record<string, unknown>) {

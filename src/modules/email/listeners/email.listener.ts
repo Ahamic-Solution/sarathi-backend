@@ -39,7 +39,7 @@ export class EmailListener {
   }
 
   // forgot password
-  @OnEvent(EMAIL_EVENTS.FORGOT_PASSWORD)
+  @OnEvent(EMAIL_EVENTS.ADMIN_CREATED)
   async handleAdminCreate(payload: {
     name: string;
     email: string;
