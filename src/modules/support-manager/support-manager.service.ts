@@ -59,7 +59,7 @@ export class SupportManagerService {
           data: { profileId: manager.id },
         });
 
-        this.eventEmitter.emit(EMAIL_EVENTS.ADMIN_CREATED, {
+        this.eventEmitter.emit(EMAIL_EVENTS.SUPPORT_MANAGER_CREATED, {
           name: manager.name,
           email: manager.email,
           password: password,
