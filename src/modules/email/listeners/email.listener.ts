@@ -5,7 +5,9 @@ import registrationSuccessEmailBody from 'src/modules/email/templates/registrati
 import { EMAIL_EVENTS } from '../constant/event.constants';
 import { EmailService } from '../emai.service';
 import adminCreationEmailBody from '../templates/adminCreationEmailBody';
+import { contentManagerEmailBody } from '../templates/contentManagerEmailBody';
 import resetPasswordEmailBody from '../templates/resetPasswordEmailBody';
+import { supportManagerEmailBody } from '../templates/supportManagerEmailBody';
 
 @Injectable()
 export class EmailListener {
@@ -65,8 +67,8 @@ export class EmailListener {
   }) {
     await this.emailService.sendEmail({
       email: payload.email,
-      subject: 'সারথি অ্যাডমিন প্যানেল: আপনার লগইন ক্রেডেনশিয়াল!',
-      html: adminCreationEmailBody(
+      subject: 'সারথি সাপোর্ট প্যানেল: আপনার অ্যাক্সেস ডিটেইলস!',
+      html: supportManagerEmailBody(
         payload.name,
         payload.email,
         payload.password,
@@ -82,8 +84,8 @@ export class EmailListener {
   }) {
     await this.emailService.sendEmail({
       email: payload.email,
-      subject: 'সারথি অ্যাডমিন প্যানেল: আপনার লগইন ক্রেডেনশিয়াল!',
-      html: adminCreationEmailBody(
+      subject: 'সারথি কনটেন্ট ম্যানেজমেন্ট: নতুন অ্যাকাউন্ট তৈরি করা হয়েছে!',
+      html: contentManagerEmailBody(
         payload.name,
         payload.email,
         payload.password,
