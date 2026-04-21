@@ -55,4 +55,39 @@ export class EmailListener {
       ),
     });
   }
+
+  // support manager create
+  @OnEvent(EMAIL_EVENTS.SUPPORT_MANAGER_CREATED)
+  async handleSupportManagerCreate(payload: {
+    name: string;
+    email: string;
+    password: string;
+  }) {
+    await this.emailService.sendEmail({
+      email: payload.email,
+      subject: 'সারথি অ্যাডমিন প্যানেল: আপনার লগইন ক্রেডেনশিয়াল!',
+      html: adminCreationEmailBody(
+        payload.name,
+        payload.email,
+        payload.password,
+      ),
+    });
+  }
+  // content manager create
+  @OnEvent(EMAIL_EVENTS.CONTENT_MANAGER_CREATED)
+  async handleContentManagerCreate(payload: {
+    name: string;
+    email: string;
+    password: string;
+  }) {
+    await this.emailService.sendEmail({
+      email: payload.email,
+      subject: 'সারথি অ্যাডমিন প্যানেল: আপনার লগইন ক্রেডেনশিয়াল!',
+      html: adminCreationEmailBody(
+        payload.name,
+        payload.email,
+        payload.password,
+      ),
+    });
+  }
 }
