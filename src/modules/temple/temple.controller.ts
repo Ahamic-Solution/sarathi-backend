@@ -1,34 +1,123 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { TempleService } from './temple.service';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { UserRole } from '@prisma/client';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { Roles } from 'src/common/decorators/roles.decorator';
+import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
+import { RolesGuard } from 'src/common/guards/roles-guard';
+import type { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
 import { CreateTempleDto } from './dto/create-temple.dto';
+import { QueryTempleDto } from './dto/query-temple.dto';
 import { UpdateTempleDto } from './dto/update-temple.dto';
+import { TempleService } from './temple.service';
 
-@Controller('temple')
+@Controller('temples')
 export class TempleController {
   constructor(private readonly templeService: TempleService) {}
 
+  //CREATE TEMPLE =================
   @Post()
-  create(@Body() createTempleDto: CreateTempleDto) {
-    return this.templeService.create(createTempleDto);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.USER)
+  async create(
+    @Body() dto: CreateTempleDto,
+    @CurrentUser() currentUser: JwtDecodedUser,
+  ) {
+    const userId = currentUser.profileId;
+
+    const result = await this.templeService.create(userId, dto);
+
+    return {
+      statusCode: HttpStatus.CREATED,
+      message: 'Temple created successfully (pending verification)',
+      data: result,
+    };
   }
 
+  //  GET ALL TEMPLES =================
   @Get()
-  findAll() {
-    return this.templeService.findAll();
+  async findAll(@Query() query: QueryTempleDto) {
+    const result = await this.templeService.findAll(query);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Temples retrieved successfully',
+      ...result,
+    };
   }
 
+  // GET SINGLE TEMPLE =================
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.templeService.findOne(+id);
+  async findOne(@Param('id') id: string) {
+    const result = await this.templeService.findOne(id);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Temple retrieved successfully',
+      data: result,
+    };
   }
 
+  // UPDATE TEMPLE =================
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateTempleDto: UpdateTempleDto) {
-    return this.templeService.update(+id, updateTempleDto);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.USER)
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateTempleDto,
+    @CurrentUser() currentUser: JwtDecodedUser,
+  ) {
+    const userId = currentUser.profileId;
+
+    const result = await this.templeService.update(userId, id, dto);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Temple updated successfully (re-verification required)',
+      data: result,
+    };
   }
 
+  // DELETE TEMPLE =================
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.templeService.remove(+id);
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async remove(@Param('id') id: string) {
+    const result = await this.templeService.remove(id);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Temple deleted successfully',
+      data: result,
+    };
+  }
+
+  //VERIFY TEMPLE (ADMIN ONLY) =================
+  @Patch('verify/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  async verify(
+    @Param('id') templeId: string,
+    @CurrentUser() currentUser: JwtDecodedUser,
+  ) {
+    const adminId = currentUser.profileId;
+
+    const result = await this.templeService.verify(adminId, templeId);
+
+    return {
+      statusCode: HttpStatus.OK,
+      message: 'Temple verified successfully',
+      data: result,
+    };
   }
 }
