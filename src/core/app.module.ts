@@ -10,6 +10,7 @@ import { BookModule } from 'src/modules/book/book.module';
 import { ContentManagerModule } from 'src/modules/content-manager/content-manager.module';
 import { EmailModule } from 'src/modules/email/emai.module';
 import { SupportManagerModule } from 'src/modules/support-manager/support-manager.module';
+import { TempleModule } from 'src/modules/temple/temple.module';
 import configuration from '../config';
 import { AuthModule } from '../modules/auth/auth.module';
 import { UserModule } from '../modules/user/user.module';
@@ -45,6 +46,7 @@ import { AppService } from './app.service';
     ContentManagerModule,
     SupportManagerModule,
     BookModule,
+    TempleModule,
   ],
 
   controllers: [AppController],

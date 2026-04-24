@@ -195,32 +195,31 @@ model Book {
   @@map("book")
 }
 
-// model Notification {
-//   id         String     @id @default(cuid())
-//   userId     String
-//   title      String
-//   message    String
-//   type       String
-//   entity     String
-//   entityId   String?
-//   action     String
-//   isRead     Boolean    @default(false)
-//   readAt     DateTime?
-//   metadata   Json?
-//   expiresAt  DateTime?
-//   isDeleted  Boolean    @default(false)
-//   eventId    String?    @unique
-//   createdAt  DateTime   @default(now())
-//   updatedAt  DateTime   @updatedAt
-//   normalUser NormalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+model Notification {
+  id         String     @id @default(cuid())
+  userId     String
+  title      String
+  message    String
+  type       String
+  entity     String
+  entityId   String?
+  action     String
+  isRead     Boolean    @default(false)
+  readAt     DateTime?
+  metadata   Json?
+  expiresAt  DateTime?
+  isDeleted  Boolean    @default(false)
+  eventId    String?    @unique
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
 
-//   @@index([userId, isRead])
-//   @@index([userId, createdAt])
-//   @@index([entity, entityId])
-//   @@index([type])
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@index([entity, entityId])
+  @@index([type])
 
-//   @@map("notificaiton")
-// }
+  @@map("notificaiton")
+}
 
 
 
