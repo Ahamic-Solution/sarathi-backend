@@ -187,8 +187,8 @@ export class BookService {
   }
 
   //  UPDATE
-  async update(id: string, dto: UpdateBookDto) {
-    await this.ensureExists(id);
+  async update(contentManagerId: string, id: string, dto: UpdateBookDto) {
+    await this.ensureExists(contentManagerId, id);
 
     return this.prisma.book.update({
       where: { id },
@@ -197,8 +197,8 @@ export class BookService {
   }
 
   // DELETE (Soft delete recommended)
-  async remove(id: string) {
-    await this.ensureExists(id);
+  async remove(contentManagerId: string, id: string) {
+    await this.ensureExists(contentManagerId, id);
 
     return this.prisma.book.update({
       where: { id },
@@ -209,9 +209,9 @@ export class BookService {
   }
 
   // INTERNAL HELPER
-  private async ensureExists(id: string) {
+  private async ensureExists(contentManagerId: string, id: string) {
     const exists = await this.prisma.book.findUnique({
-      where: { id },
+      where: { id, contentManagerId },
       select: { id: true },
     });
 
