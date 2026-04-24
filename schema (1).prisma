@@ -1,0 +1,1244 @@
+// ============================================================
+// SARATHI — Production Prisma Schema (v2)
+// ============================================================
+// Architecture:
+//   - User       → Auth only (login, OTP, tokens)
+//   - SuperAdmin → Platform owner profile
+//   - Admin      → Operational admin profile
+//   - ContentManager → Content creation profile
+//   - NormalUser → App user profile (all feature relations attach here)
+//
+// Key rules:
+//   - ALL feature relations (jap, orders, donations etc.) attach
+//     to NormalUser, NOT to User
+//   - ALL categories are dynamic (from DB), no static enums for categories
+//   - User has a 1:1 to exactly ONE role profile
+//   - Enums kept only for fixed domain values (status, payment, blood group)
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// ENUMS — only truly fixed domain values
+// ─────────────────────────────────────────────
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  CONTENT_MANAGER
+  NORMAL_USER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BANNED
+  PENDING_VERIFICATION
+}
+
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  O_POS
+  O_NEG
+  AB_POS
+  AB_NEG
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum ShopStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  OUT_OF_STOCK
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  BKASH
+  NAGAD
+  CARD
+  CASH_ON_DELIVERY
+}
+
+enum PostType {
+  GENERAL
+  QUESTION
+}
+
+enum PostStatus {
+  PENDING
+  PUBLISHED
+  RESOLVED
+  REJECTED
+}
+
+enum BadgeTier {
+  NABIN_SADHAK     // 500 pts  — Beginner
+  NIYOMIT_SEVAK    // 2000 pts — Regular
+  DHARMIK_YODHA    // 5000 pts — Advanced
+  PARAM_SARATHI    // 10000 pts — Master
+}
+
+enum PointActivityType {
+  DAILY_CHECKIN
+  READ_SHLOKA
+  MANTRA_JAP
+  BLOOD_DONATION
+  REFERRAL_BONUS
+  EKADASHI_OBSERVED
+  BLOG_POST
+  COMMUNITY_POST
+  GIFT_REDEEMED
+  EVENT_DONATION
+}
+
+enum NotificationType {
+  EKADASHI_REMINDER
+  DAILY_QUOTE
+  EVENT_REMINDER
+  BLOOD_REQUEST
+  POINTS_EARNED
+  ORDER_UPDATE
+  REFERRAL_SUCCESS
+  BADGE_UNLOCKED
+  SYSTEM
+}
+
+enum GiftStatus {
+  AVAILABLE
+  OUT_OF_STOCK
+  ARCHIVED
+}
+
+enum GiftRedemptionStatus {
+  PENDING
+  PROCESSING
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+}
+
+enum EmergencyUrgency {
+  URGENT
+  NORMAL
+}
+
+// ─────────────────────────────────────────────
+// 1. AUTH — User (authentication only)
+// ─────────────────────────────────────────────
+
+model User {
+  id             String      @id @default(cuid())
+  mobile         String      @unique
+  countryCode    String      @default("+880")
+  email          String?     @unique
+  password       String
+  role           UserRole    @default(NORMAL_USER)
+  status         UserStatus  @default(PENDING_VERIFICATION)
+  isVerified     Boolean     @default(false)
+
+  // Role profiles — only ONE will be populated based on role
+  superAdmin     SuperAdmin?
+  admin          Admin?
+  contentManager ContentManager?
+  normalUser     NormalUser?
+
+  // Auth-related only
+  otps           Otp[]
+  refreshTokens  RefreshToken[]
+
+  // AI Chat attached to auth user (cross-role feature)
+  aiChatSessions AiChatSession[]
+
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  isDeleted      Boolean     @default(false)
+  deletedAt      DateTime?
+
+  @@index([mobile])
+  @@index([email])
+  @@map("users")
+}
+
+model Otp {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code        String
+  purpose     String    // "VERIFY_MOBILE" | "RESET_PASSWORD"
+  expiresAt   DateTime
+  isUsed      Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@map("otps")
+}
+
+model RefreshToken {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token       String    @unique
+  expiresAt   DateTime
+  isRevoked   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ─────────────────────────────────────────────
+// 2. ROLE PROFILES
+// ─────────────────────────────────────────────
+
+// Super Admin — platform owner, full access
+model SuperAdmin {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName    String
+  avatar      String?
+  phone       String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("super_admins")
+}
+
+// Admin — operational management (approve shops, moderate content, etc.)
+model Admin {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName     String
+  avatar       String?
+  phone        String?
+  permissions  Json?     // fine-grained permission flags e.g. { canApproveShops: true }
+  department   String?
+
+  // Admins moderate content
+  approvedShops     Shop[]         @relation("ShopApprovedBy")
+  approvedBlogs     BlogPost[]     @relation("BlogApprovedBy")
+  approvedForumPosts ForumPost[]   @relation("ForumApprovedBy")
+
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("admins")
+}
+
+// Content Manager — creates/manages mantras, books, yoga, ekadashi, events, etc.
+model ContentManager {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName    String
+  avatar      String?
+  phone       String?
+  bio         String?
+
+  // Content created by this manager
+  mantras       Mantra[]
+  yogaContents  YogaContent[]
+  religiousBooks ReligiousBook[]
+  ekadashis     Ekadashi[]
+  events        Event[]
+  dailyQuotes   DailyQuote[]
+  banners       Banner[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("content_managers")
+}
+
+// Normal User — the app user, ALL feature relations attach here
+model NormalUser {
+  id              String      @id @default(cuid())
+  userId          String      @unique
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Personal info
+  fullName        String
+  avatar          String?
+  bio             String?
+  gender          Gender?
+  bloodGroup      BloodGroup?
+  dateOfBirth     DateTime?
+  address         String?
+  city            String?
+  district        String?
+  latitude        Float?
+  longitude       Float?
+
+  // Referral system
+  referralCode      String    @unique
+  referredByCode    String?
+
+  // Denormalized spiritual stats (updated via triggers/service layer)
+  totalJapCount     Int       @default(0)
+  ekadashiCount     Int       @default(0)
+  booksReadCount    Int       @default(0)
+  totalPoints       Int       @default(0)
+
+  // Settings
+  language          String    @default("bn")
+  theme             String    @default("light")
+  notifEnabled      Boolean   @default(true)
+
+  // ── Feature relations ──────────────────────
+  pointTransactions PointTransaction[]
+  userBadges        UserBadge[]
+  japSessions       JapSession[]
+  ekadashiRecords   EkadashiRecord[]
+  bookmarks         Bookmark[]
+  shops             Shop[]
+  orders            Order[]
+  orderReviews      OrderReview[]
+  blogPosts         BlogPost[]
+  blogComments      BlogComment[]
+  blogReactions     BlogReaction[]
+  forumPosts        ForumPost[]
+  forumAnswers      ForumAnswer[]
+  forumVotes        ForumVote[]
+  donorProfile      DonorProfile?
+  bloodRequests     BloodRequest[]
+  eventDonations    EventDonation[]
+  giftRedemptions   GiftRedemption[]
+  notifications     Notification[]
+  leaderboardEntries LeaderboardEntry[]
+  sentReferrals     ReferralReward[]   @relation("ReferralSender")
+  receivedReferrals ReferralReward[]   @relation("ReferralReceiver")
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  isDeleted         Boolean   @default(false)
+  deletedAt         DateTime?
+
+  @@index([referralCode])
+  @@index([city, district])
+  @@map("normal_users")
+}
+
+// ─────────────────────────────────────────────
+// 3. DYNAMIC CATEGORIES (all categories from DB)
+// ─────────────────────────────────────────────
+
+// Universal category table — used by ALL modules
+// Each module uses its own categoryType to filter
+model Category {
+  id           String     @id @default(cuid())
+  name         String
+  nameBn       String
+  slug         String
+  type         String     // "TEMPLE" | "MANTRA" | "YOGA" | "SHOP" | "PRODUCT"
+                          // "BLOG" | "FORUM" | "EVENT" | "BOOK" | "EMERGENCY"
+  icon         String?    // icon URL or icon name
+  imageUrl     String?
+  description  String?
+  parentId     String?    // for subcategories
+  parent       Category?  @relation("SubCategories", fields: [parentId], references: [id])
+  children     Category[] @relation("SubCategories")
+  sortOrder    Int        @default(0)
+  isActive     Boolean    @default(true)
+
+  // Relations to all models that use categories
+  temples      Temple[]
+  mantras      Mantra[]
+  yogaContents YogaContent[]
+  shops        Shop[]
+  products     Product[]
+  blogPosts    BlogPost[]
+  forumPosts   ForumPost[]
+  events       Event[]
+  books        ReligiousBook[]
+  bloodRequests BloodRequest[]  // service type (blood, ambulance, shelter...)
+
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([slug, type])
+  @@index([type, isActive])
+  @@index([parentId])
+  @@map("categories")
+}
+
+// ─────────────────────────────────────────────
+// 4. GAMIFICATION
+// ─────────────────────────────────────────────
+
+model PointTransaction {
+  id           String            @id @default(cuid())
+  normalUserId String
+  normalUser   NormalUser        @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+  activity     PointActivityType
+  points       Int               // positive = earn, negative = spend
+  description  String?
+  referenceId  String?           // ID of related entity
+
+  createdAt    DateTime          @default(now())
+
+  @@index([normalUserId])
+  @@index([activity])
+  @@map("point_transactions")
+}
+
+model Badge {
+  id             String      @id @default(cuid())
+  tier           BadgeTier   @unique
+  name           String
+  nameBn         String
+  description    String
+  descriptionBn  String
+  icon           String
+  pointsRequired Int
+  userBadges     UserBadge[]
+
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@map("badges")
+}
+
+model UserBadge {
+  id           String     @id @default(cuid())
+  normalUserId String
+  normalUser   NormalUser @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+  badgeId      String
+  badge        Badge      @relation(fields: [badgeId], references: [id])
+  earnedAt     DateTime   @default(now())
+
+  @@unique([normalUserId, badgeId])
+  @@map("user_badges")
+}
+
+model LeaderboardEntry {
+  id           String     @id @default(cuid())
+  normalUserId String
+  normalUser   NormalUser @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+  category     String     // "SEVA" | "JAPA" | "DAN" | "OVERALL"
+  weekYear     String     // e.g. "2024-W42"
+  points       Int        @default(0)
+  rank         Int?
+
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([normalUserId, category, weekYear])
+  @@index([weekYear, category])
+  @@map("leaderboard_entries")
+}
+
+model ReferralReward {
+  id            String     @id @default(cuid())
+  senderId      String
+  sender        NormalUser @relation("ReferralSender", fields: [senderId], references: [id])
+  receiverId    String
+  receiver      NormalUser @relation("ReferralReceiver", fields: [receiverId], references: [id])
+  pointsAwarded Int        @default(100)
+  isProcessed   Boolean    @default(false)
+
+  createdAt     DateTime   @default(now())
+
+  @@unique([senderId, receiverId])
+  @@map("referral_rewards")
+}
+
+// ─────────────────────────────────────────────
+// 5. SPIRITUAL — Mantra, Jap, Ekadashi
+// ─────────────────────────────────────────────
+
+model Mantra {
+  id               String         @id @default(cuid())
+  contentManagerId String
+  contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+  categoryId       String
+  category         Category       @relation(fields: [categoryId], references: [id])
+  title            String
+  titleBn          String
+  text             String         @db.Text
+  meaning          String?        @db.Text
+  audioUrl         String?
+  imageUrl         String?
+  targetCount      Int            @default(108)
+  isFeatured       Boolean        @default(false)
+  isActive         Boolean        @default(true)
+  sortOrder        Int            @default(0)
+  japSessions      JapSession[]
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@map("mantras")
+}
+
+model JapSession {
+  id           String     @id @default(cuid())
+  normalUserId String
+  normalUser   NormalUser @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+  mantraId     String
+  mantra       Mantra     @relation(fields: [mantraId], references: [id])
+  count        Int        @default(0)
+  targetCount  Int        @default(108)
+  isCompleted  Boolean    @default(false)
+  pointsEarned Int        @default(0)
+  sessionDate  DateTime   @default(now())
+
+  createdAt    DateTime   @default(now())
+
+  @@index([normalUserId])
+  @@index([sessionDate])
+  @@map("jap_sessions")
+}
+
+model Ekadashi {
+  id               String         @id @default(cuid())
+  contentManagerId String
+  contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+  name             String
+  nameBn           String
+  date             DateTime
+  description      String?        @db.Text
+  imageUrl         String?
+  paksha           String         // "SHUKLA" | "KRISHNA"
+  month            Int
+  year             Int
+  isFeatured       Boolean        @default(false)
+  records          EkadashiRecord[]
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([date])
+  @@index([date])
+  @@map("ekadashis")
+}
+
+model EkadashiRecord {
+  id           String     @id @default(cuid())
+  normalUserId String
+  normalUser   NormalUser @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+  ekadashiId   String
+  ekadashi     Ekadashi   @relation(fields: [ekadashiId], references: [id])
+  isObserved   Boolean    @default(false)
+  reminderSet  Boolean    @default(false)
+  pointsEarned Int        @default(0)
+
+  createdAt    DateTime   @default(now())
+
+  @@unique([normalUserId, ekadashiId])
+  @@map("ekadashi_records")
+}
+
+// ─────────────────────────────────────────────
+// 6. CONTENT — Books, Yoga, Daily Quote
+// ─────────────────────────────────────────────
+
+model ReligiousBook {
+  id               String         @id @default(cuid())
+  contentManagerId String
+  contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+  categoryId       String
+  category         Category       @relation(fields: [categoryId], references: [id])
+  title            String
+  titleBn          String
+  author           String
+  authorBn         String?
+  description      String?        @db.Text
+  coverImage       String?
+  pdfUrl           String?
+  isActive         Boolean        @default(true)
+  isFeatured       Boolean        @default(false)
+  sortOrder        Int            @default(0)
+  bookmarks        Bookmark[]
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@map("religious_books")
+}
+
+model YogaContent {
+  id               String         @id @default(cuid())
+  contentManagerId String
+  contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+  categoryId       String
+  category         Category       @relation(fields: [categoryId], references: [id])
+  title            String
+  titleBn          String
+  difficulty       String         // "EASY" | "MEDIUM" | "HARD" — kept simple
+  description      String?        @db.Text
+  imageUrl         String?
+  audioUrl         String?
+  videoUrl         String?
+  durationMin      Int            @default(5)
+  steps            Json           // [{order, title, titleBn, description}]
+  isFeatured       Boolean        @default(false)
+  isActive         Boolean        @default(true)
+  sortOrder        Int            @default(0)
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@map("yoga_contents")
+}
+
+model DailyQuote {
+  id               String         @id @default(cuid())
+  contentManagerId String
+  contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+  text             String         @db.Text
+  textBn           String         @db.Text
+  source           String?
+  isActive         Boolean        @default(true)
+  shownDate        DateTime?      @unique
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@map("daily_quotes")
+}
+
+// ─────────────────────────────────────────────
+// 7. BLOG
+// ─────────────────────────────────────────────
+
+model BlogPost {
+  id           String         @id @default(cuid())
+  authorId     String
+  author       NormalUser     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  approvedById String?
+  approvedBy   Admin?         @relation("BlogApprovedBy", fields: [approvedById], references: [id])
+  categoryId   String
+  category     Category       @relation(fields: [categoryId], references: [id])
+  title        String
+  body         String         @db.Text
+  imageUrl     String?
+  status       PostStatus     @default(PENDING)
+  viewCount    Int            @default(0)
+  isActive     Boolean        @default(true)
+  comments     BlogComment[]
+  reactions    BlogReaction[]
+  bookmarks    Bookmark[]
+
+  publishedAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  isDeleted    Boolean        @default(false)
+  deletedAt    DateTime?
+
+  @@index([authorId])
+  @@index([categoryId])
+  @@index([status])
+  @@map("blog_posts")
+}
+
+model BlogComment {
+  id           String      @id @default(cuid())
+  postId       String
+  post         BlogPost    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       NormalUser  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content      String      @db.Text
+  parentId     String?
+  parent       BlogComment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies      BlogComment[] @relation("CommentReplies")
+  isDeleted    Boolean     @default(false)
+
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([postId])
+  @@map("blog_comments")
+}
+
+model BlogReaction {
+  id           String     @id @default(cuid())
+  postId       String
+  post         BlogPost   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  normalUserId String
+  normalUser   NormalUser @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+  emoji        String     // "🙏" | "❤️" | "🔥"
+
+  createdAt    DateTime   @default(now())
+
+  @@unique([postId, normalUserId])
+  @@map("blog_reactions")
+}
+
+// ─────────────────────────────────────────────
+// 8. COMMUNITY FORUM
+// ─────────────────────────────────────────────
+
+model ForumPost {
+  id           String        @id @default(cuid())
+  authorId     String
+  author       NormalUser    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  approvedById String?
+  approvedBy   Admin?        @relation("ForumApprovedBy", fields: [approvedById], references: [id])
+  categoryId   String
+  category     Category      @relation(fields: [categoryId], references: [id])
+  title        String
+  body         String        @db.Text
+  imageUrl     String?
+  type         PostType      @default(GENERAL)
+  status       PostStatus    @default(PENDING)
+  isResolved   Boolean       @default(false)
+  viewCount    Int           @default(0)
+  upvoteCount  Int           @default(0)
+  answers      ForumAnswer[]
+  votes        ForumVote[]
+  bookmarks    Bookmark[]
+
+  publishedAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  isDeleted    Boolean       @default(false)
+  deletedAt    DateTime?
+
+  @@index([authorId])
+  @@index([categoryId])
+  @@index([type, status])
+  @@map("forum_posts")
+}
+
+model ForumAnswer {
+  id           String        @id @default(cuid())
+  postId       String
+  post         ForumPost     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       NormalUser    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content      String        @db.Text
+  isAccepted   Boolean       @default(false)
+  upvoteCount  Int           @default(0)
+  parentId     String?
+  parent       ForumAnswer?  @relation("AnswerReplies", fields: [parentId], references: [id])
+  replies      ForumAnswer[] @relation("AnswerReplies")
+  votes        ForumVote[]
+  isDeleted    Boolean       @default(false)
+
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([postId])
+  @@map("forum_answers")
+}
+
+model ForumVote {
+  id           String       @id @default(cuid())
+  normalUserId String
+  normalUser   NormalUser   @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+  postId       String?
+  post         ForumPost?   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  answerId     String?
+  answer       ForumAnswer? @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  value        Int          @default(1)
+
+  createdAt    DateTime     @default(now())
+
+  @@unique([normalUserId, postId])
+  @@unique([normalUserId, answerId])
+  @@map("forum_votes")
+}
+
+// ─────────────────────────────────────────────
+// 9. TEMPLE
+// ─────────────────────────────────────────────
+
+model Temple {
+  id          String     @id @default(cuid())
+  categoryId  String
+  category    Category   @relation(fields: [categoryId], references: [id])
+  name        String
+  nameBn      String?
+  description String?    @db.Text
+  imageUrl    String?
+  images      String[]
+  address     String
+  city        String
+  district    String
+  latitude    Float
+  longitude   Float
+  phone       String?
+  website     String?
+  rating      Float      @default(0)
+  reviewCount Int        @default(0)
+  isVerified  Boolean    @default(false)
+  isActive    Boolean    @default(true)
+  bookmarks   Bookmark[]
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([categoryId])
+  @@index([latitude, longitude])
+  @@map("temples")
+}
+
+// ─────────────────────────────────────────────
+// 10. SHOP & MARKETPLACE
+// ─────────────────────────────────────────────
+
+model Shop {
+  id            String     @id @default(cuid())
+  ownerId       String
+  owner         NormalUser @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  approvedById  String?
+  approvedBy    Admin?     @relation("ShopApprovedBy", fields: [approvedById], references: [id])
+  categoryId    String
+  category      Category   @relation(fields: [categoryId], references: [id])
+  name          String
+  nameBn        String?
+  description   String?    @db.Text
+  logoUrl       String?
+  bannerUrl     String?
+  address       String
+  city          String
+  district      String
+  latitude      Float?
+  longitude     Float?
+  phone         String
+  email         String?
+  openingHours  Json?      // { mon: "9-5", tue: "9-5", ... }
+  status        ShopStatus @default(PENDING)
+  isVerified    Boolean    @default(false)
+  rating        Float      @default(0)
+  reviewCount   Int        @default(0)
+  followerCount Int        @default(0)
+  products      Product[]
+  orders        Order[]
+  bookmarks     Bookmark[]
+
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  isDeleted     Boolean    @default(false)
+  deletedAt     DateTime?
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([categoryId])
+  @@map("shops")
+}
+
+model Product {
+  id            String        @id @default(cuid())
+  shopId        String
+  shop          Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  categoryId    String
+  category      Category      @relation(fields: [categoryId], references: [id])
+  name          String
+  nameBn        String?
+  description   String?       @db.Text
+  imageUrl      String?
+  images        String[]
+  price         Decimal       @db.Decimal(10, 2)
+  discountPrice Decimal?      @db.Decimal(10, 2)
+  stock         Int           @default(0)
+  status        ProductStatus @default(DRAFT)
+  isReelEnabled Boolean       @default(false)
+  rating        Float         @default(0)
+  reviewCount   Int           @default(0)
+  orderItems    OrderItem[]
+  reviews       OrderReview[]
+  bookmarks     Bookmark[]
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  isDeleted     Boolean       @default(false)
+  deletedAt     DateTime?
+
+  @@index([shopId])
+  @@index([status])
+  @@index([categoryId])
+  @@map("products")
+}
+
+model Order {
+  id              String       @id @default(cuid())
+  normalUserId    String
+  normalUser      NormalUser   @relation(fields: [normalUserId], references: [id])
+  shopId          String
+  shop            Shop         @relation(fields: [shopId], references: [id])
+  status          OrderStatus  @default(PENDING)
+  subtotal        Decimal      @db.Decimal(10, 2)
+  deliveryCharge  Decimal      @db.Decimal(10, 2) @default(0)
+  total           Decimal      @db.Decimal(10, 2)
+  deliveryAddress String
+  deliveryLat     Float?
+  deliveryLng     Float?
+  note            String?
+  items           OrderItem[]
+  payment         Payment?
+  review          OrderReview?
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([normalUserId])
+  @@index([shopId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  quantity   Int
+  unitPrice  Decimal  @db.Decimal(10, 2)
+  totalPrice Decimal  @db.Decimal(10, 2)
+
+  createdAt  DateTime @default(now())
+
+  @@map("order_items")
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  orderId       String        @unique
+  order         Order         @relation(fields: [orderId], references: [id])
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  amount        Decimal       @db.Decimal(10, 2)
+  transactionId String?       @unique
+  gatewayRef    String?
+  paidAt        DateTime?
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@map("payments")
+}
+
+model OrderReview {
+  id           String     @id @default(cuid())
+  orderId      String     @unique
+  order        Order      @relation(fields: [orderId], references: [id])
+  normalUserId String
+  normalUser   NormalUser @relation(fields: [normalUserId], references: [id])
+  productId    String
+  product      Product    @relation(fields: [productId], references: [id])
+  rating       Int        // 1–5
+  comment      String?    @db.Text
+
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@map("order_reviews")
+}
+
+// ─────────────────────────────────────────────
+// 11. BLOOD DONATION & EMERGENCY
+// ─────────────────────────────────────────────
+
+model DonorProfile {
+  id               String           @id @default(cuid())
+  normalUserId     String           @unique
+  normalUser       NormalUser       @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+  bloodGroup       BloodGroup
+  isWillingToDonate Boolean         @default(true)
+  lastDonationDate DateTime?
+  address          String?
+  city             String
+  district         String
+  latitude         Float?
+  longitude        Float?
+  phone            String
+  isAvailable      Boolean          @default(true)
+  totalDonations   Int              @default(0)
+
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([bloodGroup])
+  @@index([isWillingToDonate, isAvailable])
+  @@map("donor_profiles")
+}
+
+model BloodRequest {
+  id           String           @id @default(cuid())
+  requesterId  String
+  requester    NormalUser       @relation(fields: [requesterId], references: [id])
+  categoryId   String           // links to Category type="EMERGENCY" (Blood/Ambulance/Shelter...)
+  category     Category         @relation(fields: [categoryId], references: [id])
+  bloodGroup   BloodGroup?      // only required for BLOOD type
+  hospital     String
+  address      String
+  city         String
+  district     String
+  latitude     Float?
+  longitude    Float?
+  contactPhone String
+  urgency      EmergencyUrgency @default(NORMAL)
+  isResolved   Boolean          @default(false)
+  resolvedAt   DateTime?
+  note         String?
+
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@index([bloodGroup, isResolved])
+  @@index([city, district])
+  @@map("blood_requests")
+}
+
+// ─────────────────────────────────────────────
+// 12. EVENTS / ANUSHTHAN
+// ─────────────────────────────────────────────
+
+model Event {
+  id               String         @id @default(cuid())
+  contentManagerId String
+  contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+  categoryId       String
+  category         Category       @relation(fields: [categoryId], references: [id])
+  title            String
+  titleBn          String?
+  description      String?        @db.Text
+  imageUrl         String?
+  address          String
+  city             String
+  district         String
+  latitude         Float?
+  longitude        Float?
+  eventDate        DateTime
+  eventTime        String?
+  rating           Float          @default(0)
+  isFeatured       Boolean        @default(false)
+  isActive         Boolean        @default(true)
+  donations        EventDonation[]
+  bookmarks        Bookmark[]
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@index([eventDate])
+  @@map("events")
+}
+
+model EventDonation {
+  id           String        @id @default(cuid())
+  eventId      String
+  event        Event         @relation(fields: [eventId], references: [id])
+  normalUserId String
+  normalUser   NormalUser    @relation(fields: [normalUserId], references: [id])
+  amount       Decimal       @db.Decimal(10, 2)
+  method       PaymentMethod
+  status       PaymentStatus @default(PENDING)
+  txnId        String?       @unique
+
+  createdAt    DateTime      @default(now())
+
+  @@index([eventId])
+  @@index([normalUserId])
+  @@map("event_donations")
+}
+
+// ─────────────────────────────────────────────
+// 13. GIFT EXCHANGE
+// ─────────────────────────────────────────────
+
+model Gift {
+  id             String           @id @default(cuid())
+  name           String
+  nameBn         String
+  imageUrl       String?
+  pointsRequired Int
+  stock          Int              @default(0)
+  status         GiftStatus       @default(AVAILABLE)
+  description    String?
+  redemptions    GiftRedemption[]
+
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@map("gifts")
+}
+
+model GiftRedemption {
+  id              String               @id @default(cuid())
+  normalUserId    String
+  normalUser      NormalUser           @relation(fields: [normalUserId], references: [id])
+  giftId          String
+  gift            Gift                 @relation(fields: [giftId], references: [id])
+  pointsSpent     Int
+  status          GiftRedemptionStatus @default(PENDING)
+  deliveryAddress String?
+  note            String?
+
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([normalUserId])
+  @@map("gift_redemptions")
+}
+
+// ─────────────────────────────────────────────
+// 14. AI CHAT (attached to User — cross-role)
+// ─────────────────────────────────────────────
+
+model AiChatSession {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String?
+  messages  AiChatMessage[]
+
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([userId])
+  @@map("ai_chat_sessions")
+}
+
+model AiChatMessage {
+  id        String        @id @default(cuid())
+  sessionId String
+  session   AiChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      String        // "user" | "assistant"
+  content   String        @db.Text
+  audioUrl  String?
+
+  createdAt DateTime      @default(now())
+
+  @@index([sessionId])
+  @@map("ai_chat_messages")
+}
+
+// ─────────────────────────────────────────────
+// 15. BOOKMARKS (NormalUser only)
+// ─────────────────────────────────────────────
+
+model Bookmark {
+  id           String         @id @default(cuid())
+  normalUserId String
+  normalUser   NormalUser     @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+
+  // Only one of these is set per bookmark row
+  templeId     String?
+  temple       Temple?        @relation(fields: [templeId], references: [id])
+  bookId       String?
+  book         ReligiousBook? @relation(fields: [bookId], references: [id])
+  blogPostId   String?
+  blogPost     BlogPost?      @relation(fields: [blogPostId], references: [id])
+  forumPostId  String?
+  forumPost    ForumPost?     @relation(fields: [forumPostId], references: [id])
+  productId    String?
+  product      Product?       @relation(fields: [productId], references: [id])
+  shopId       String?
+  shop         Shop?          @relation(fields: [shopId], references: [id])
+  eventId      String?
+  event        Event?         @relation(fields: [eventId], references: [id])
+
+  createdAt    DateTime       @default(now())
+
+  @@unique([normalUserId, templeId])
+  @@unique([normalUserId, bookId])
+  @@unique([normalUserId, blogPostId])
+  @@unique([normalUserId, forumPostId])
+  @@unique([normalUserId, productId])
+  @@unique([normalUserId, shopId])
+  @@unique([normalUserId, eventId])
+  @@index([normalUserId])
+  @@map("bookmarks")
+}
+
+// ─────────────────────────────────────────────
+// 16. NOTIFICATIONS (NormalUser only)
+// ─────────────────────────────────────────────
+
+model Notification {
+  id           String           @id @default(cuid())
+  normalUserId String
+  normalUser   NormalUser       @relation(fields: [normalUserId], references: [id], onDelete: Cascade)
+  type         NotificationType
+  title        String
+  body         String
+  referenceId  String?
+  isRead       Boolean          @default(false)
+  readAt       DateTime?
+
+  createdAt    DateTime         @default(now())
+
+  @@index([normalUserId, isRead])
+  @@map("notifications")
+}
+
+// ─────────────────────────────────────────────
+// 17. ADMIN / CMS
+// ─────────────────────────────────────────────
+
+model AppConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text
+  type      String   @default("string") // "string" | "json" | "boolean" | "number"
+  note      String?
+  updatedAt DateTime @updatedAt
+
+  @@map("app_configs")
+}
+
+model Banner {
+  id               String         @id @default(cuid())
+  contentManagerId String
+  contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+  title            String
+  imageUrl         String
+  linkUrl          String?
+  screen           String?        // which app screen it appears on
+  sortOrder        Int            @default(0)
+  isActive         Boolean        @default(true)
+  startsAt         DateTime?
+  endsAt           DateTime?
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@map("banners")
+}

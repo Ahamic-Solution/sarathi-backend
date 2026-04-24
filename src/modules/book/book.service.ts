@@ -1,0 +1,222 @@
+import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { CategoryType } from '@prisma/client';
+import { AppError } from 'src/common/errors/app-error';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { CreateBookDto } from './dto/create-book.dto';
+import { QueryBookDto } from './dto/query.book.dto';
+import { UpdateBookDto } from './dto/update-book.dto';
+
+@Injectable()
+export class BookService {
+  constructor(private prisma: PrismaService) {}
+
+  // CREATE
+  async create(contentManagerId: string, dto: CreateBookDto) {
+    const category = await this.prisma.category.findFirst({
+      where: { id: dto.categoryId, type: CategoryType.BOOK },
+    });
+    if (!category) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'Category not found');
+    }
+    return this.prisma.book.create({
+      data: {
+        contentManagerId,
+        ...dto,
+      },
+    });
+  }
+
+  // GET ALL
+  async findAll(query: QueryBookDto) {
+    const {
+      search,
+      categoryId,
+      isActive,
+      isFeatured,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      page = 1,
+      limit = 10,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    // Dynamic WHERE
+    const where: any = {
+      ...(categoryId && { categoryId }),
+      ...(isActive !== undefined && { isActive }),
+      ...(isFeatured !== undefined && { isFeatured }),
+      ...(search && {
+        OR: [
+          { title: { contains: search, mode: 'insensitive' } },
+          { author: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
+    };
+
+    // Transaction
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.book.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        select: {
+          id: true,
+          title: true,
+          author: true,
+          coverImage: true,
+          isActive: true,
+          isFeatured: true,
+          createdAt: true,
+          category: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        },
+      }),
+
+      this.prisma.book.count({ where }),
+    ]);
+
+    return {
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+      data,
+    };
+  }
+
+  // GET ALL
+  async getContentManagerBooks(contentManagerId: string, query: QueryBookDto) {
+    const {
+      search,
+      categoryId,
+      isActive,
+      isFeatured,
+      sortBy = 'createdAt',
+      sortOrder = 'desc',
+      page = 1,
+      limit = 10,
+    } = query;
+
+    const skip = (page - 1) * limit;
+
+    // Dynamic WHERE
+    const where: any = {
+      contentManagerId: contentManagerId,
+      ...(categoryId && { categoryId }),
+      ...(isActive !== undefined && { isActive }),
+      ...(isFeatured !== undefined && { isFeatured }),
+      ...(search && {
+        OR: [
+          { title: { contains: search, mode: 'insensitive' } },
+          { author: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
+    };
+
+    // Transaction
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.book.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
+        select: {
+          id: true,
+          title: true,
+          author: true,
+          coverImage: true,
+          isActive: true,
+          isFeatured: true,
+          createdAt: true,
+          category: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+        },
+      }),
+
+      this.prisma.book.count({ where }),
+    ]);
+
+    return {
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+      data,
+    };
+  }
+
+  //  GET SINGLE
+  async findOne(id: string) {
+    const book = await this.prisma.book.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        title: true,
+        author: true,
+        description: true,
+        pdfUrl: true,
+        coverImage: true,
+        category: true,
+        createdAt: true,
+      },
+    });
+
+    if (!book) {
+      throw new NotFoundException('Book not found');
+    }
+
+    return book;
+  }
+
+  //  UPDATE
+  async update(id: string, dto: UpdateBookDto) {
+    await this.ensureExists(id);
+
+    return this.prisma.book.update({
+      where: { id },
+      data: dto,
+    });
+  }
+
+  // DELETE (Soft delete recommended)
+  async remove(id: string) {
+    await this.ensureExists(id);
+
+    return this.prisma.book.update({
+      where: { id },
+      data: {
+        isActive: false,
+      },
+    });
+  }
+
+  // INTERNAL HELPER
+  private async ensureExists(id: string) {
+    const exists = await this.prisma.book.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+
+    if (!exists) {
+      throw new AppError(404, 'Book not found');
+    }
+  }
+}

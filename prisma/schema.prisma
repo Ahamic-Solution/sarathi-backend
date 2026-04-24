@@ -6,12 +6,222 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id                String          @id @default(uuid())
+  email             String          @unique
+  createdAt         DateTime        @default(now())
+  isBlocked         Boolean         @default(false)
+  isDeleted         Boolean         @default(false)
+  isVerified        Boolean         @default(false)
+  password          String
+  passwordChangedAt DateTime?
+  profileId         String?
+  updatedAt         DateTime        @updatedAt
+  role              UserRole
+  lastLoginAt       DateTime?
+  refreshTokenHash  String?
+  isActive          Boolean         @default(true)
+  admin             Admin?
+  contentManager    ContentManager?
+  normalUser        NormalUser?
+  superAdmin        SuperAdmin?
+  supportManager    SupportManager?
+
+  @@index([isActive])
+  @@map("user")
+}
+
+model NormalUser {
+  id            String         @id @default(uuid())
+  name          String
+  bio           String?        @default("")
+  email         String         @unique
+  age           Int
+  gender        Gender?
+  profile_image String?        @default("")
+  address       String?        @default("")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  userId        String         @unique
+  phone         String?        @default("")
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notificaiton  Notification[]
+
+ @@map("normal_user")
+
+}
+
+model SuperAdmin {
+  id           String   @id @default(uuid())
+  name         String
+  email        String
+  profle_image String?  @default("")
+  phone        String?  @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("super_admin")
+}
+
+model Admin {
+  id           String   @id @default(uuid())
+  name         String
+  email        String
+  profle_image String?  @default("")
+  phone        String?  @default("")
+  age          Int?
+  Gender       Gender?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("admin")
+}
+
+model ContentManager {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String
+  email         String
+  profile_image String?  @default("")
+  phone         String?  @default("")
+  age           Int?
+  gender        Gender?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  books Book[]
+  // realtion
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("content_manager")
+}
+
+model SupportManager {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String
+  email         String
+  profile_image String?  @default("")
+  phone         String?  @default("")
+  age           Int?
+  gender        Gender?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@map("support_manager")
+}
+
+model Category {
+  id String @id @default(uuid()) @db.Uuid
+  name        String
+  type        CategoryType
+  icon        String?
+  description String?
+  parentId    String?
+  isActive    Boolean      @default(true)
+
+  // relation 
+  temples Temple[]
+  books Book[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  @@map("category")
+}
 
 
-// enum
+model Temple {
+  id          String   @id @default(cuid())
+  name        String
+  description String?  @db.Text 
+  history     String?  @db.Text 
+  rules       String?  @db.Text
+  benefits    String?  @db.Text
 
+  categoryId String @db.Uuid
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  latitude    Float
+  longitude   Float
+
+  // 🔥 PostGIS field
+  // location    Unsupported("geography(Point, 4326)")
+
+  address     String
+  city        String?
+  district    String?
+
+  phone       String?
+  website     String?
+
+  cover_image String?
+  images      String[]
+
+  isVerified  Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([categoryId])
+  @@map("temple")
+}
+
+// book----------------
+model Book {
+  id               String         @id @default(cuid())
+  contentManagerId String @db.Uuid
+  contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+  categoryId       String @db.Uuid
+  category         Category       @relation(fields: [categoryId], references: [id])
+  title            String
+  author           String
+  description      String?        @db.Text
+  coverImage       String?
+  pdfUrl           String?
+  isActive         Boolean        @default(true)
+  isFeatured       Boolean        @default(false)
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@map("book")
+}
+
+model Notification {
+  id         String     @id @default(cuid())
+  userId     String
+  title      String
+  message    String
+  type       String
+  entity     String
+  entityId   String?
+  action     String
+  isRead     Boolean    @default(false)
+  readAt     DateTime?
+  metadata   Json?
+  expiresAt  DateTime?
+  isDeleted  Boolean    @default(false)
+  eventId    String?    @unique
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  normalUser NormalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@index([entity, entityId])
+  @@index([type])
+
+  @@map("notificaiton")
+}
+
+
+
+
+// enums
 enum UserRole {
-  USER 
+  USER
   SUPPORT_MANAGER
   CONTENT_MANAGER
   ADMIN
@@ -19,168 +229,15 @@ enum UserRole {
 }
 
 enum Gender {
-  Male 
+  Male
   Female
 }
 
-
-
-model User {
-  id                String   @id @default(uuid())
-  email             String   @unique
-  password          String
-  role              UserRole
-  profileId         String?
-  isDeleted         Boolean  @default(false)
-  isBlocked         Boolean  @default(false)
-  isVerified        Boolean  @default(false)
-  isActive Boolean @default(true)
-  passwordChangedAt DateTime?
-  refreshTokenHash  String?
-  lastLoginAt       DateTime?
-
-  normalUser        NormalUser?
-  superAdmin        SuperAdmin?
-  admin Admin?
-  contentManager ContentManager?
-  supportManager SupportManager?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-
-  // index
-  @@index([isActive])
-}
-
-
-// normal uer
-model NormalUser {
-  id                String   @id @default(uuid())
-  
-  name String
-  bio String?  @default("")
-  email             String   @unique
-  age Int
-  gender Gender?
-  profile_image String? @default("")
-  address String? @default("")
-  phone String? @default("")
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-
-  // relation
-  userId String @unique
-  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
-
-  notificaiton Notification[]
-}
-
-// super admin 
-model SuperAdmin {
-  id String @id @default(uuid())
-  name String
-  email String
-  profle_image String? @default("")
-  phone String? @default("")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // relation
-  userId String @unique
-  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
-}
-
-
-model Admin {
-  id String @id @default(uuid())
-  name String
-  email String
-  profle_image String? @default("")
-  phone String? @default("")
-  age Int? 
-  Gender Gender? 
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // relation
-  userId String @unique
-  user User @relation(fields: [userId],references: [id],onDelete: Cascade)
-}
-
-
-model ContentManager {
-  id            String   @id @default(uuid())
-  name          String
-  email         String
-  profile_image String?  @default("")
-  phone         String?  @default("")
-  age           Int?
-  gender        Gender?
-
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  // relation
-  userId        String   @unique
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-// support manager
-model SupportManager {
-  id            String   @id @default(uuid())
-  name          String
-  email         String
-  profile_image String?  @default("")
-  phone         String?  @default("")
-  age           Int?
-  gender        Gender?
-
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  // relation
-  userId        String   @unique
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-
-model Notification {
-  id          String   @id @default(cuid())
-
-  // who receives it
-  userId      String
-  normalUser        NormalUser     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // content
-  title       String
-  message     String
-
-  // classification
-  type        String   // ORDER_CREATED, SHIFT_REQUESTED, etc
-  entity      String   // ORDER, SHIFT, JOB
-  entityId    String?
-
-  action      String   // VIEW, LIST, UPDATE
-
-  // state
-  isRead      Boolean  @default(false)
-  readAt      DateTime?
-
-  // metadata for fexibility
-  metadata    Json?
-
-  // lifecycle
-  expiresAt   DateTime?
-  isDeleted   Boolean  @default(false)
-
-  // tracking for debugging + idempotency 
-  eventId     String?  @unique
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([userId, isRead])
-  @@index([userId, createdAt])
-  @@index([entity, entityId])
-  @@index([type])
+enum CategoryType {
+  TEMPLE
+  MANTRA
+  EKADASHI
+  YOGA
+  EVENT
+  BOOK
 }
