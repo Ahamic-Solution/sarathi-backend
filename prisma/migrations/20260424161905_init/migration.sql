@@ -29,7 +29,7 @@ CREATE TABLE "user" (
 
 -- CreateTable
 CREATE TABLE "normal_user" (
-    "id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
     "name" TEXT NOT NULL,
     "bio" TEXT DEFAULT '',
     "email" TEXT NOT NULL,
@@ -61,7 +61,7 @@ CREATE TABLE "super_admin" (
 
 -- CreateTable
 CREATE TABLE "admin" (
-    "id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
     "name" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "profle_image" TEXT DEFAULT '',
@@ -131,6 +131,8 @@ CREATE TABLE "temple" (
     "rules" TEXT,
     "benefits" TEXT,
     "categoryId" UUID NOT NULL,
+    "userId" UUID NOT NULL,
+    "adminId" UUID NOT NULL,
     "latitude" DOUBLE PRECISION NOT NULL,
     "longitude" DOUBLE PRECISION NOT NULL,
     "address" TEXT NOT NULL,
@@ -165,28 +167,6 @@ CREATE TABLE "book" (
     CONSTRAINT "book_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
-CREATE TABLE "notificaiton" (
-    "id" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
-    "title" TEXT NOT NULL,
-    "message" TEXT NOT NULL,
-    "type" TEXT NOT NULL,
-    "entity" TEXT NOT NULL,
-    "entityId" TEXT,
-    "action" TEXT NOT NULL,
-    "isRead" BOOLEAN NOT NULL DEFAULT false,
-    "readAt" TIMESTAMP(3),
-    "metadata" JSONB,
-    "expiresAt" TIMESTAMP(3),
-    "isDeleted" BOOLEAN NOT NULL DEFAULT false,
-    "eventId" TEXT,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
-
-    CONSTRAINT "notificaiton_pkey" PRIMARY KEY ("id")
-);
-
 -- CreateIndex
 CREATE UNIQUE INDEX "user_email_key" ON "user"("email");
 
@@ -217,21 +197,6 @@ CREATE INDEX "temple_categoryId_idx" ON "temple"("categoryId");
 -- CreateIndex
 CREATE INDEX "book_categoryId_idx" ON "book"("categoryId");
 
--- CreateIndex
-CREATE UNIQUE INDEX "notificaiton_eventId_key" ON "notificaiton"("eventId");
-
--- CreateIndex
-CREATE INDEX "notificaiton_userId_isRead_idx" ON "notificaiton"("userId", "isRead");
-
--- CreateIndex
-CREATE INDEX "notificaiton_userId_createdAt_idx" ON "notificaiton"("userId", "createdAt");
-
--- CreateIndex
-CREATE INDEX "notificaiton_entity_entityId_idx" ON "notificaiton"("entity", "entityId");
-
--- CreateIndex
-CREATE INDEX "notificaiton_type_idx" ON "notificaiton"("type");
-
 -- AddForeignKey
 ALTER TABLE "normal_user" ADD CONSTRAINT "normal_user_userId_fkey" FOREIGN KEY ("userId") REFERENCES "user"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -251,10 +216,13 @@ ALTER TABLE "support_manager" ADD CONSTRAINT "support_manager_userId_fkey" FOREI
 ALTER TABLE "temple" ADD CONSTRAINT "temple_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "category"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "temple" ADD CONSTRAINT "temple_userId_fkey" FOREIGN KEY ("userId") REFERENCES "normal_user"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "temple" ADD CONSTRAINT "temple_adminId_fkey" FOREIGN KEY ("adminId") REFERENCES "admin"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "book" ADD CONSTRAINT "book_contentManagerId_fkey" FOREIGN KEY ("contentManagerId") REFERENCES "content_manager"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "book" ADD CONSTRAINT "book_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "category"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "notificaiton" ADD CONSTRAINT "notificaiton_userId_fkey" FOREIGN KEY ("userId") REFERENCES "normal_user"("id") ON DELETE CASCADE ON UPDATE CASCADE;

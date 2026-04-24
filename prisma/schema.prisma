@@ -32,7 +32,7 @@ model User {
 }
 
 model NormalUser {
-  id            String         @id @default(uuid())
+  id            String         @id @default(uuid()) @db.Uuid
   name          String
   bio           String?        @default("")
   email         String         @unique
@@ -45,7 +45,8 @@ model NormalUser {
   userId        String         @unique
   phone         String?        @default("")
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  notificaiton  Notification[]
+  // notificaiton  Notification[]
+  temples Temple[]
 
  @@map("normal_user")
 
@@ -66,7 +67,7 @@ model SuperAdmin {
 }
 
 model Admin {
-  id           String   @id @default(uuid())
+  id           String   @id @default(uuid()) @db.Uuid
   name         String
   email        String
   profle_image String?  @default("")
@@ -77,6 +78,8 @@ model Admin {
   updatedAt    DateTime @updatedAt
   userId       String   @unique
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  temples Temple[]
   @@map("admin")
 }
 
@@ -141,7 +144,10 @@ model Temple {
 
   categoryId String @db.Uuid
   category   Category @relation(fields: [categoryId], references: [id])
-
+  userId String  @db.Uuid
+  user NormalUser @relation(fields:[userId],references:[id])
+  adminId String? @db.Uuid
+  verifiedBy Admin? @relation(fields:[adminId],references:[id])
   latitude    Float
   longitude   Float
 
@@ -189,32 +195,32 @@ model Book {
   @@map("book")
 }
 
-model Notification {
-  id         String     @id @default(cuid())
-  userId     String
-  title      String
-  message    String
-  type       String
-  entity     String
-  entityId   String?
-  action     String
-  isRead     Boolean    @default(false)
-  readAt     DateTime?
-  metadata   Json?
-  expiresAt  DateTime?
-  isDeleted  Boolean    @default(false)
-  eventId    String?    @unique
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-  normalUser NormalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+// model Notification {
+//   id         String     @id @default(cuid())
+//   userId     String
+//   title      String
+//   message    String
+//   type       String
+//   entity     String
+//   entityId   String?
+//   action     String
+//   isRead     Boolean    @default(false)
+//   readAt     DateTime?
+//   metadata   Json?
+//   expiresAt  DateTime?
+//   isDeleted  Boolean    @default(false)
+//   eventId    String?    @unique
+//   createdAt  DateTime   @default(now())
+//   updatedAt  DateTime   @updatedAt
+//   normalUser NormalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, isRead])
-  @@index([userId, createdAt])
-  @@index([entity, entityId])
-  @@index([type])
+//   @@index([userId, isRead])
+//   @@index([userId, createdAt])
+//   @@index([entity, entityId])
+//   @@index([type])
 
-  @@map("notificaiton")
-}
+//   @@map("notificaiton")
+// }
 
 
 
