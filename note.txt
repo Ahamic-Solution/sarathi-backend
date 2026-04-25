@@ -4,3 +4,5 @@ nest g resource modules/auth
 
 docker
 docker start redis-server
+
+docker compose -f docker-compose.dev.yml up --build
