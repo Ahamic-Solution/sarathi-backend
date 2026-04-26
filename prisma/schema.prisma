@@ -140,7 +140,7 @@ model Temple {
   description String?  @db.Text 
   history     String?  @db.Text 
   rules       String?  @db.Text
-  benefits    String?  @db.Text
+  benefits    String[]  @default([])
 
   categoryId String @db.Uuid
   category   Category @relation(fields: [categoryId], references: [id])
@@ -182,6 +182,13 @@ model Book {
   category         Category       @relation(fields: [categoryId], references: [id])
   title            String
   author           String
+  translator String? @default("")
+  totalChapters Int?
+  totalPages Int?
+  language String?
+  edition String?
+  publishedAt DateTime?
+  tags String[] @default([])
   description      String?        @db.Text
   coverImage       String?
   pdfUrl           String?

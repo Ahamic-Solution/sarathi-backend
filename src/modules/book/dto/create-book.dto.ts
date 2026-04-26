@@ -1,4 +1,8 @@
 import {
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -11,23 +15,57 @@ import {
 export class CreateBookDto {
   @IsString({ message: 'Title must be a string' })
   @IsNotEmpty({ message: 'Title is required' })
-  @MinLength(2, { message: 'Title must be at least 2 characters long' })
-  @MaxLength(200, { message: 'Title cannot exceed 200 characters' })
+  @MinLength(2)
+  @MaxLength(200)
   title: string;
 
   @IsString({ message: 'Author must be a string' })
   @IsNotEmpty({ message: 'Author is required' })
-  @MinLength(2, { message: 'Author must be at least 2 characters long' })
-  @MaxLength(100, { message: 'Author cannot exceed 100 characters' })
+  @MinLength(2)
+  @MaxLength(100)
   author: string;
 
   @IsUUID('4', { message: 'Category ID must be a valid UUID' })
   @IsNotEmpty({ message: 'Category is required' })
   categoryId: string;
 
+  // Optional fields
+
   @IsOptional()
-  @IsString({ message: 'Description must be a string' })
-  @MaxLength(2000, { message: 'Description cannot exceed 2000 characters' })
+  @IsString()
+  @MaxLength(100)
+  translator?: string;
+
+  @IsOptional()
+  @IsInt({ message: 'Total chapters must be an integer' })
+  totalChapters?: number;
+
+  @IsOptional()
+  @IsInt({ message: 'Total pages must be an integer' })
+  totalPages?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  language?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  edition?: string;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'Published date must be valid ISO date' })
+  publishedAt?: string;
+
+  @IsOptional()
+  @IsArray({ message: 'Tags must be an array' })
+  @IsString({ each: true, message: 'Each tag must be a string' })
+  tags?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
   description?: string;
 
   @IsOptional()
@@ -37,4 +75,12 @@ export class CreateBookDto {
   @IsOptional()
   @IsUrl({}, { message: 'PDF URL must be a valid URL' })
   pdfUrl?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isFeatured?: boolean;
 }
