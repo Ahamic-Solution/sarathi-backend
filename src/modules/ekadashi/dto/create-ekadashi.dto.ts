@@ -2,92 +2,88 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
-  IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
 } from 'class-validator';
 
 export class CreateEkadashiDto {
-  @IsString()
+  @IsNotEmpty({ message: 'Name is required' })
+  @IsString({ message: 'Name must be a string' })
   name: string;
 
-  @IsString()
-  nameBn: string;
+  @IsNotEmpty({ message: 'Start date time is required' })
+  @IsDateString(
+    {},
+    { message: 'Start date time must be a valid ISO date string' },
+  )
+  startDateTime: string;
 
-  @IsString()
-  slug: string;
+  @IsNotEmpty({ message: 'End date time is required' })
+  @IsDateString(
+    {},
+    { message: 'End date time must be a valid ISO date string' },
+  )
+  endDateTime: string;
 
-  @IsDateString()
-  date: string;
-
-  @IsOptional()
-  @IsDateString()
-  startTime?: string;
-
-  @IsOptional()
-  @IsDateString()
-  endTime?: string;
-
-  @IsString()
+  @IsNotEmpty({ message: 'Paksha is required' })
+  @IsString({ message: 'Paksha must be a string' })
   paksha: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Type must be a string' })
   type?: string;
 
-  @IsString()
+  @IsNotEmpty({ message: 'Hindu month is required' })
+  @IsString({ message: 'Hindu month must be a string' })
   hinduMonth: string;
 
-  @IsInt()
-  year: number;
-
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Deity must be a string' })
   deity?: string;
 
   // Arrays
-  @IsArray()
-  @IsString({ each: true })
+  @IsArray({ message: 'Allowed foods must be an array' })
+  @IsString({ each: true, message: 'Each allowed food must be a string' })
   allowedFoods: string[];
 
-  @IsArray()
-  @IsString({ each: true })
+  @IsArray({ message: 'Avoid foods must be an array' })
+  @IsString({ each: true, message: 'Each avoid food must be a string' })
   avoidFoods: string[];
 
-  @IsArray()
-  @IsString({ each: true })
+  @IsArray({ message: 'Puja steps must be an array' })
+  @IsString({ each: true, message: 'Each puja step must be a string' })
   pujaSteps: string[];
 
-  @IsArray()
-  @IsString({ each: true })
+  @IsArray({ message: 'Mantras must be an array' })
+  @IsString({ each: true, message: 'Each mantra must be a string' })
   mantras: string[];
 
-  // Content
-  @IsOptional()
-  @IsString()
-  fastingRules?: string;
+  @IsArray({ message: 'Fasting rules must be an array' })
+  @IsString({ each: true, message: 'Each fasting rule must be a string' })
+  fastingRules: string[];
+
+  @IsArray({ message: 'Spiritual benefits must be an array' })
+  @IsString({ each: true, message: 'Each spiritual benefit must be a string' })
+  spiritualBenefits: string[];
 
   @IsOptional()
-  @IsString()
-  spiritualBenefits?: string;
-
-  @IsOptional()
-  @IsString()
+  @IsString({ message: 'History must be a string' })
   history?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Description must be a string' })
   description?: string;
 
   @IsOptional()
-  @IsString()
+  @IsString({ message: 'Image URL must be a string' })
   imageUrl?: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({}, { message: 'Parana time must be a valid ISO date string' })
   paranaTime?: string;
 
   @IsOptional()
-  @IsBoolean()
+  @IsBoolean({ message: 'isFeatured must be a boolean value' })
   isFeatured?: boolean;
 }

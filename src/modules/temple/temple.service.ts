@@ -11,12 +11,16 @@ export class TempleService {
 
   // CREATE =================
   async create(userId: string, dto: CreateTempleDto) {
+    const data: any = {
+      isVerified: false,
+    };
+    if (dto.categoryId) {
+      data.category = {
+        connect: { id: dto.categoryId },
+      };
+    }
     return this.prisma.temple.create({
-      data: {
-        userId,
-        ...dto,
-        isVerified: false,
-      },
+      data,
     });
   }
 
@@ -109,15 +113,18 @@ export class TempleService {
     const temple = await this.prisma.temple.findUnique({
       where: { id, userId },
     });
-
+    const data: any = {};
+    // relation
+    if (dto.categoryId) {
+      data.category = {
+        connect: { id: dto.categoryId },
+      };
+    }
     if (!temple) throw new AppError(HttpStatus.NOT_FOUND, 'Temple not found');
 
     return this.prisma.temple.update({
       where: { id },
-      data: {
-        ...dto,
-        isVerified: false,
-      },
+      data,
     });
   }
 

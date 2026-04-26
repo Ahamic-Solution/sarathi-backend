@@ -234,7 +234,7 @@ model Ekadashi {
 
   pujaSteps        String[] @default([])
   mantras          String[] @default([])
-  fastingRules      String[] @default([ ])
+  fastingRules      String[] @default([])
   spiritualBenefits String[]       @default([])
   history           String?        @db.Text
   description       String?        @db.Text
@@ -306,4 +306,9 @@ enum CategoryType {
 enum Paksha {
   SHUKLA
   KRISHNA
+}
+
+enum EkadashiType {
+  Nirjala
+  Jyoishtho
 }
