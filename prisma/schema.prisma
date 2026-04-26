@@ -28,7 +28,7 @@ model User {
   supportManager    SupportManager?
 
   @@index([isActive])
-  @@map("user")
+  @@map("users")
 }
 
 model NormalUser {
@@ -48,7 +48,7 @@ model NormalUser {
   // notificaiton  Notification[]
   temples Temple[]
 
- @@map("normal_user")
+ @@map("normal_users")
 
 }
 
@@ -63,7 +63,7 @@ model SuperAdmin {
   userId       String   @unique
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@map("super_admin")
+  @@map("super_admins")
 }
 
 model Admin {
@@ -80,7 +80,7 @@ model Admin {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   temples Temple[]
-  @@map("admin")
+  @@map("admins")
 }
 
 model ContentManager {
@@ -97,8 +97,9 @@ model ContentManager {
   // realtion
   userId        String   @unique
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ekadashis Ekadashi[]
 
-  @@map("content_manager")
+  @@map("content_managers")
 }
 
 model SupportManager {
@@ -113,7 +114,7 @@ model SupportManager {
   updatedAt     DateTime @updatedAt
   userId        String   @unique
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  @@map("support_manager")
+  @@map("support_managers")
 }
 
 model Category {
@@ -130,7 +131,7 @@ model Category {
   books Book[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
-  @@map("category")
+  @@map("categories")
 }
 
 
@@ -170,7 +171,7 @@ model Temple {
   updatedAt   DateTime @updatedAt
 
   @@index([categoryId])
-  @@map("temple")
+  @@map("temples")
 }
 
 // book----------------
@@ -199,7 +200,55 @@ model Book {
   updatedAt        DateTime       @updatedAt
 
   @@index([categoryId])
-  @@map("book")
+  @@map("books")
+}
+
+
+model Ekadashi {
+  id               String         @id @default(cuid())
+
+  contentManagerId String @db.Uuid
+  contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+
+  name             String
+  // English (source of truth)
+  startDateTime        DateTime
+  endDateTime          DateTime
+
+  //Bangla calendar
+  banglaDay        Int
+  banglaMonth      String         // "Boishakh", "Jyoishtho"
+  banglaYear       Int
+  banglaDateLabel  String? 
+
+  // Classification
+  paksha           Paksha
+  type             String?        // Nirjala, Vaikuntha
+  hinduMonth       String         // Hindu lunar month
+  year             Int?       
+
+  deity            String?
+
+  allowedFoods     String[] @default([])
+  avoidFoods       String[] @default([])
+
+  pujaSteps        String[] @default([])
+  mantras          String[] @default([])
+  fastingRules      String[] @default([ ])
+  spiritualBenefits String[]       @default([])
+  history           String?        @db.Text
+  description       String?        @db.Text
+  imageUrl         String?
+  paranaTime       DateTime?
+  isFeatured       Boolean        @default(false)
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  // Indexing
+  @@index([startDateTime,endDateTime])
+  @@index([banglaMonth, banglaYear])
+  @@map("ekadashis")
 }
 
 model Notification {
@@ -225,7 +274,7 @@ model Notification {
   @@index([entity, entityId])
   @@index([type])
 
-  @@map("notificaiton")
+  @@map("notificaitons")
 }
 
 
@@ -252,4 +301,9 @@ enum CategoryType {
   YOGA
   EVENT
   BOOK
+}
+
+enum Paksha {
+  SHUKLA
+  KRISHNA
 }
