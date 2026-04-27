@@ -7,6 +7,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { RedisModule } from 'src/infra/redis/redis.module';
 import { AdminModule } from 'src/modules/admin/admin.module';
 import { BookModule } from 'src/modules/book/book.module';
+import { CategoryModule } from 'src/modules/category/category.module';
 import { ContentManagerModule } from 'src/modules/content-manager/content-manager.module';
 import { EmailModule } from 'src/modules/email/emai.module';
 import { SupportManagerModule } from 'src/modules/support-manager/support-manager.module';
@@ -47,6 +48,7 @@ import { AppService } from './app.service';
     SupportManagerModule,
     BookModule,
     TempleModule,
+    CategoryModule,
   ],
 
   controllers: [AppController],
