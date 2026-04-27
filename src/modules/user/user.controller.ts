@@ -41,7 +41,7 @@ export class UserController {
     };
   }
 
-  @Post('/resend-code')
+  @Post('/resend-verify-code')
   async resendCode(@Body() dto: ResendCodeDTO) {
     const result = await this.userService.resendRegisterVerifyCode(dto);
     return {

@@ -48,6 +48,7 @@ export class AuthController {
       user,
       dto.oldPassword,
       dto.newPassword,
+      dto.confirmNewPassword,
     );
   }
 

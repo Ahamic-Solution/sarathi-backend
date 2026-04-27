@@ -9,13 +9,13 @@ import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import resetPasswordEmailBody from 'src/common/emails/resetPasswordEmailBody';
 import { AppError } from 'src/common/errors/app-error';
 import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { EMAIL_EVENTS } from '../email/constant/event.constants';
 import { EmailService } from '../email/emai.service';
 import { OtpService } from '../otp/otp.service';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 @Injectable()
 export class AuthService {
@@ -49,7 +49,14 @@ export class AuthService {
     userData: JwtDecodedUser,
     oldPassword: string,
     newPassword: string,
+    confirmNewPassword: string,
   ) {
+    if (newPassword != confirmNewPassword) {
+      throw new AppError(
+        HttpStatus.CONFLICT,
+        "Password and confirm password doesn't match",
+      );
+    }
     const user = await this.prisma.user.findUnique({
       where: { id: userData.id },
     });
@@ -113,15 +120,10 @@ export class AuthService {
   }
 
   // reset password ----------------
-  async resetPassword(payload: {
-    email: string;
-    otp: string;
-    password: string;
-    confirmPassword: string;
-  }) {
-    const { email, otp, password, confirmPassword } = payload;
+  async resetPassword(payload: ResetPasswordDto) {
+    const { email, otp, newPassword, confirmNewPassword } = payload;
 
-    if (password !== confirmPassword) {
+    if (newPassword !== confirmNewPassword) {
       throw new AppError(
         HttpStatus.BAD_REQUEST,
         "Password and confirm password doesn't match",
@@ -149,7 +151,7 @@ export class AuthService {
     }
 
     const hashed = await bcrypt.hash(
-      password,
+      newPassword,
       Number(this.config.get('bcryptSaltRounds')),
     );
 
@@ -232,10 +234,10 @@ export class AuthService {
       throw new AppError(HttpStatus.TOO_MANY_REQUESTS, error.message);
     }
 
-    await this.emailService.sendEmail({
-      email: user.email,
-      subject: 'Reset Code',
-      html: resetPasswordEmailBody(user.normalUser.name, otp),
+    this.eventEmitter.emit(EMAIL_EVENTS.FORGOT_PASSWORD, {
+      email: email,
+      name: user.normalUser.name,
+      verifyCode: otp,
     });
 
     return null;
