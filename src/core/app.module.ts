@@ -28,10 +28,18 @@ import { AppService } from './app.service';
       envFilePath: '.env',
     }),
 
+    // ThrottlerModule.forRoot({
+    //   throttlers: [
+    //     {
+    //       ttl: 1200,
+    //       limit: 3,
+    //     },
+    //   ],
+    // }),
     ThrottlerModule.forRoot({
       throttlers: [
         {
-          ttl: 1200,
+          ttl: 60000,
           limit: 3,
         },
       ],
@@ -61,6 +69,10 @@ import { AppService } from './app.service';
       provide: APP_GUARD,
       useClass: CustomThrottlerGuard,
     },
+    // {
+    //   provide: APP_GUARD,
+    //   useClass: ThrottlerGuard,
+    // },
   ],
 })
 export class AppModule {}
