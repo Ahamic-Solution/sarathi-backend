@@ -19,6 +19,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
   // login----------
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
   async login(@Body() dto: LoginDto) {
     const result = await this.authService.login(dto.email, dto.password);
@@ -59,7 +60,7 @@ export class AuthController {
   }
 
   // forgot password
-  @Throttle({ default: { limit: 3, ttl: 60 } })
+  @Throttle({ default: { limit: 3, ttl: 300000 } })
   @Post('forgot-password')
   async forgotPassword(@Body('email') email: string) {
     const result = await this.authService.forgotPassword(email);
@@ -71,6 +72,7 @@ export class AuthController {
   }
 
   // resend reset code
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
   @Post('resend-reset-code')
   async resendResetCode(@Body('email') email: string) {
     const result = await this.authService.resendResetCode(email);

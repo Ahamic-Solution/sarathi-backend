@@ -23,7 +23,7 @@ import { UserService } from './user.service';
 @Controller('user')
 export class UserController {
   constructor(private readonly userService: UserService) {}
-  @Throttle({ default: { limit: 2, ttl: 10000 } })
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
   @Post('/register-user')
   async registerUser(@Body() dto: RegisterUserDto, @Req() req: Request) {
     console.log('Forwarded:', req.headers['x-forwarded-for']);
