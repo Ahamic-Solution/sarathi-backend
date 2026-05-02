@@ -7,8 +7,10 @@ import {
   Param,
   Post,
   Put,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
 import type { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
@@ -21,8 +23,10 @@ import { UserService } from './user.service';
 @Controller('user')
 export class UserController {
   constructor(private readonly userService: UserService) {}
+  @Throttle({ default: { limit: 2, ttl: 10 } })
   @Post('/register-user')
-  async registerUser(@Body() dto: RegisterUserDto) {
+  async registerUser(@Body() dto: RegisterUserDto, @Req() req: Request) {
+    console.log('Forwarded:', req.headers['x-forwarded-for']);
     const user = await this.userService.registerUser(dto);
     return {
       statusCode: 201,

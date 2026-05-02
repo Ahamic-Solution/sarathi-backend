@@ -121,7 +121,7 @@ export class UserService {
     } catch (error) {
       throw new AppError(
         HttpStatus.INTERNAL_SERVER_ERROR,
-        'Transaction failed',
+        error.message || 'Transaction failed',
       );
     }
   }

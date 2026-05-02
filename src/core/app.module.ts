@@ -2,8 +2,9 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 
+import { CustomThrottlerGuard } from 'src/common/guards/throttler.guard';
 import { RedisModule } from 'src/infra/redis/redis.module';
 import { AdminModule } from 'src/modules/admin/admin.module';
 import { BookModule } from 'src/modules/book/book.module';
@@ -30,8 +31,8 @@ import { AppService } from './app.service';
     ThrottlerModule.forRoot({
       throttlers: [
         {
-          ttl: 60,
-          limit: 10,
+          ttl: 1200,
+          limit: 3,
         },
       ],
     }),
@@ -58,7 +59,7 @@ import { AppService } from './app.service';
 
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: CustomThrottlerGuard,
     },
   ],
 })

@@ -89,7 +89,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           : [{ path: '', message }],
       };
     }
-
     /* ---------------- RESPONSE ---------------- */
     res.status(error.statusCode).json({
       success: false,
