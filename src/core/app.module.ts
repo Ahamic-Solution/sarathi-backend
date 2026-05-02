@@ -27,12 +27,20 @@ import { AppService } from './app.service';
       load: configuration,
       envFilePath: '.env',
     }),
+    // ThrottlerModule.forRoot({
+    //   throttlers: [
+    //     {
+    //       ttl: 60000,
+    //       limit: 60,
+    //     },
+    //   ],
+    // }),
+
     ThrottlerModule.forRoot({
       throttlers: [
-        {
-          ttl: 60000,
-          limit: 60,
-        },
+        { name: 'short', ttl: 1000, limit: 3 }, // 3 req / second
+        { name: 'medium', ttl: 10000, limit: 20 }, // 20 req / 10 seconds
+        { name: 'long', ttl: 60000, limit: 60 }, // 60 req / minute
       ],
     }),
 

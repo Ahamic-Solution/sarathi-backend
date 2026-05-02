@@ -19,7 +19,11 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
   // login----------
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({
+    short: { limit: 2, ttl: 1000 }, // 2 req/sec
+    medium: { limit: 5, ttl: 10000 }, // 5 req/10sec
+    long: { limit: 10, ttl: 60000 }, // 10 req/min
+  })
   @Post('login')
   async login(@Body() dto: LoginDto) {
     const result = await this.authService.login(dto.email, dto.password);
