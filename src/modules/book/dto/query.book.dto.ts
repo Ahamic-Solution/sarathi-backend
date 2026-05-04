@@ -27,4 +27,7 @@ export class QueryBookDto {
   @Type(() => Number)
   @IsOptional()
   limit?: number = 10;
+
+  @IsOptional()
+  sort?: 'latest' | 'popular' | 'featured';
 }

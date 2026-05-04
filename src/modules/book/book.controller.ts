@@ -26,7 +26,7 @@ export class BookController {
   constructor(private readonly bookService: BookService) {}
 
   // CREATE BOOK =================
-  @Post()
+  @Post('/create')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.CONTENT_MANAGER)
   async create(
@@ -46,7 +46,7 @@ export class BookController {
   }
 
   // GET ALL BOOKS =================
-  @Get()
+  @Get('/get-all')
   async findAll(@Query() query: QueryBookDto) {
     const result = await this.bookService.findAll(query);
 

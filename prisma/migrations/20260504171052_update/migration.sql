@@ -1,0 +1,9 @@
+-- CreateEnum
+CREATE TYPE "BookStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'ARCHIVED');
+
+-- AlterTable
+ALTER TABLE "books" ADD COLUMN     "deletedAt" TIMESTAMP(3),
+ADD COLUMN     "fileSize" INTEGER,
+ADD COLUMN     "status" "BookStatus" NOT NULL DEFAULT 'PUBLISHED',
+ADD COLUMN     "viewCount" INTEGER NOT NULL DEFAULT 0,
+ALTER COLUMN "translator" DROP DEFAULT;

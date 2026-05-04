@@ -38,13 +38,17 @@ export class BookService {
       page = 1,
       limit = 10,
     } = query;
-
+    const baseWhere = {
+      status: 'PUBLISHED',
+      isActive: true,
+      deletedAt: null,
+    };
     const skip = (page - 1) * limit;
 
     // Dynamic WHERE
     const where: any = {
+      ...baseWhere,
       ...(categoryId && { categoryId }),
-      ...(isActive !== undefined && { isActive }),
       ...(isFeatured !== undefined && { isFeatured }),
       ...(search && {
         OR: [
@@ -54,15 +58,28 @@ export class BookService {
       }),
     };
 
+    let orderBy: any = [];
+
+    if (query.sort === 'latest') {
+      orderBy = [{ createdAt: 'desc' }];
+    } else if (query.sort === 'popular') {
+      orderBy = [{ viewCount: 'desc' }];
+    } else {
+      // DEFAULT FEED (important)
+      orderBy = [
+        { isFeatured: 'desc' },
+        { viewCount: 'desc' },
+        { createdAt: 'desc' },
+      ];
+    }
+
     // Transaction
     const [data, total] = await this.prisma.$transaction([
       this.prisma.book.findMany({
         where,
         skip,
         take: limit,
-        orderBy: {
-          [sortBy]: sortOrder,
-        },
+        orderBy,
         select: {
           id: true,
           title: true,
@@ -70,6 +87,8 @@ export class BookService {
           coverImage: true,
           isActive: true,
           isFeatured: true,
+          status: true,
+          viewCount: true,
           createdAt: true,
           category: {
             select: {

@@ -181,24 +181,38 @@ model Temple {
 // book----------------
 model Book {
   id               String         @id @default(cuid())
+
   contentManagerId String @db.Uuid
   contentManager   ContentManager @relation(fields: [contentManagerId], references: [id])
+
   categoryId       String @db.Uuid
   category         Category       @relation(fields: [categoryId], references: [id])
+
   title            String
   author           String
-  translator String? @default("")
-  totalChapters Int?
-  totalPages Int?
-  language String?
-  edition String?
-  publishedAt DateTime?
-  tags String[] @default([])
+  translator       String?
+
+  totalChapters    Int?
+  totalPages       Int?
+
+  language         String?
+  edition          String?
+  publishedAt      DateTime?
+
+  tags             String[]       @default([])
   description      String?        @db.Text
+
   coverImage       String?
   pdfUrl           String?
-  isActive         Boolean        @default(true)
+  fileSize         Int?
+
+  status           BookStatus     @default(PUBLISHED)
   isFeatured       Boolean        @default(false)
+
+  viewCount        Int            @default(0)
+
+  isActive         Boolean        @default(true)
+  deletedAt        DateTime?
 
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
@@ -206,6 +220,9 @@ model Book {
   @@index([categoryId])
   @@map("books")
 }
+
+
+
 
 
 model Ekadashi {
@@ -315,4 +332,10 @@ enum Paksha {
 enum EkadashiType {
   Nirjala
   Jyoishtho
+}
+
+enum BookStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
 }
