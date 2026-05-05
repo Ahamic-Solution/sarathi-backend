@@ -10,12 +10,10 @@ interface UpdateProgressPayload {
 export class ReadingProgressService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // ⏱ debounce window (milliseconds)
+  // debounce window (milliseconds)
   private readonly PROGRESS_DEBOUNCE_MS = 15 * 1000; // 15 seconds
 
-  /**
-   * Update reading progress (with debounce)
-   */
+  //Update reading progress (with debounce)
   async updateProgress(
     userId: string,
     bookId: string,
@@ -24,7 +22,6 @@ export class ReadingProgressService {
     try {
       const now = new Date();
 
-      // 1️⃣ Check existing progress
       const existing = await this.prisma.readingProgress.findUnique({
         where: {
           userId_bookId: {
@@ -39,11 +36,11 @@ export class ReadingProgressService {
         },
       });
 
-      // 2️⃣ Debounce logic
+      // Debounce logic
       if (existing) {
         const diff = now.getTime() - existing.updatedAt.getTime();
 
-        // ⛔ Skip frequent updates (unless progress changed significantly)
+        // Skip frequent updates (unless progress changed significantly)
         if (
           diff < this.PROGRESS_DEBOUNCE_MS &&
           existing.lastPage === payload.lastPage &&
@@ -53,7 +50,6 @@ export class ReadingProgressService {
         }
       }
 
-      // 3️⃣ Upsert progress
       await this.prisma.readingProgress.upsert({
         where: {
           userId_bookId: {
@@ -78,14 +74,11 @@ export class ReadingProgressService {
         },
       });
     } catch (error) {
-      // ❗ Never break UX بسبب tracking failure
       console.error('Reading progress update error:', error);
     }
   }
 
-  /**
-   * Get continue reading list
-   */
+  // Get continue reading list
   async getContinueReading(userId: string, limit = 10) {
     const progressList = await this.prisma.readingProgress.findMany({
       where: { userId },
@@ -125,9 +118,7 @@ export class ReadingProgressService {
     });
   }
 
-  /**
-   * Get single book progress (useful when opening book)
-   */
+  //Get single book progress (useful when opening book)
   async getBookProgress(userId: string, bookId: string) {
     return this.prisma.readingProgress.findUnique({
       where: {
@@ -144,9 +135,8 @@ export class ReadingProgressService {
     });
   }
 
-  /**
-   * Clear progress (optional feature)
-   */
+  //Clear progress (optional feature)
+
   async clearProgress(userId: string, bookId: string) {
     return this.prisma.readingProgress.delete({
       where: {
