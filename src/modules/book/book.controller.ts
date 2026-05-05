@@ -165,7 +165,7 @@ export class BookController {
     private readonly readingProgressService: ReadingProgressService,
   ) {}
 
-  // ================= CREATE BOOK =================
+  // CREATE BOOK =================
   @Post('/create')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.CONTENT_MANAGER)
@@ -184,7 +184,7 @@ export class BookController {
     };
   }
 
-  // ================= GET ALL BOOKS =================
+  // GET ALL BOOKS =================
   @Get('/get-all')
   async findAll(@Query() query: QueryBookDto) {
     const result = await this.bookService.findAll(query);
@@ -196,7 +196,7 @@ export class BookController {
     };
   }
 
-  // ================= MY BOOKS =================
+  // MY BOOKS =================
   @Get('my-books')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.CONTENT_MANAGER)
@@ -218,15 +218,15 @@ export class BookController {
     };
   }
 
-  // ================= GET SINGLE BOOK =================
+  // GET SINGLE BOOK =================
   @Get(':id')
   async findOne(
     @Param('id') id: string,
-    @CurrentUser() currentUser?: JwtDecodedUser, // optional
+    @CurrentUser() currentUser?: JwtDecodedUser,
   ) {
     const userId = currentUser?.profileId || null;
 
-    // 🔥 Track view (non-blocking)
+    // Track view (non-blocking)
     this.bookViewService.trackView(userId, id);
 
     const result = await this.bookService.findOne(id);
@@ -238,7 +238,7 @@ export class BookController {
     };
   }
 
-  // ================= UPDATE BOOK =================
+  // UPDATE BOOK =================
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.CONTENT_MANAGER, UserRole.ADMIN)
@@ -260,7 +260,7 @@ export class BookController {
     };
   }
 
-  // ================= DELETE BOOK =================
+  // DELETE BOOK =================
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.CONTENT_MANAGER, UserRole.ADMIN)
@@ -277,7 +277,7 @@ export class BookController {
     };
   }
 
-  // ================= TRACK VIEW (optional explicit endpoint) =================
+  // TRACK VIEW =================
   @Post(':id/view')
   async trackView(
     @Param('id') bookId: string,
@@ -293,7 +293,7 @@ export class BookController {
     };
   }
 
-  // ================= UPDATE READING PROGRESS =================
+  // UPDATE READING PROGRESS =================
   @Post(':id/progress')
   @UseGuards(JwtAuthGuard)
   async updateProgress(
@@ -311,7 +311,7 @@ export class BookController {
     };
   }
 
-  // ================= CONTINUE READING =================
+  // CONTINUE READING =================
   @Get('continue-reading')
   @UseGuards(JwtAuthGuard)
   async getContinueReading(@CurrentUser() currentUser: JwtDecodedUser) {
@@ -326,7 +326,7 @@ export class BookController {
     };
   }
 
-  // ================= RECENTLY VIEWED =================
+  // RECENTLY VIEWED =================
   @Get('recently-viewed')
   @UseGuards(JwtAuthGuard)
   async getRecentlyViewed(@CurrentUser() currentUser: JwtDecodedUser) {
