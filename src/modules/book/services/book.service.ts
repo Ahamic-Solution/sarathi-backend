@@ -2,9 +2,9 @@ import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { CategoryType } from '@prisma/client';
 import { AppError } from 'src/common/errors/app-error';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { CreateBookDto } from './dto/create-book.dto';
-import { QueryBookDto } from './dto/query.book.dto';
-import { UpdateBookDto } from './dto/update-book.dto';
+import { CreateBookDto } from '../dto/create-book.dto';
+import { QueryBookDto } from '../dto/query.book.dto';
+import { UpdateBookDto } from '../dto/update-book.dto';
 
 @Injectable()
 export class BookService {

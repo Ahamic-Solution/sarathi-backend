@@ -47,6 +47,8 @@ model NormalUser {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   // notificaiton  Notification[]
   temples Temple[]
+  bookViews BookView[]
+  bookReadingProgress ReadingProgress[]
 
  @@map("normal_users")
 
@@ -217,10 +219,47 @@ model Book {
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
+  // 
+  bookViews BookView[]
+  readingProgress ReadingProgress[]
+
   @@index([categoryId])
   @@map("books")
 }
 
+model BookView {
+  id            String   @id @default(cuid())
+
+  userId        String?  @db.Uuid
+  user          NormalUser?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  bookId        String
+  book          Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  viewCount     Int      @default(1)
+  lastViewedAt  DateTime @default(now())
+
+  @@unique([userId, bookId])
+  @@index([bookId])
+}
+model ReadingProgress {
+  id          String   @id @default(cuid())
+
+  userId      String   @db.Uuid
+  user        NormalUser     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  bookId      String
+  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  lastPage    Int?
+  lastChapter Int?
+  progressPercent Float?
+
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, bookId])
+  @@index([userId])
+}
 
 
 
