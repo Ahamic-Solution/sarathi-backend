@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
-import { CategoryType } from '@prisma/client';
+import { CategoryType, UserRole } from '@prisma/client';
 import { AppError } from 'src/common/errors/app-error';
+import { JwtDecodedUser } from 'src/common/interfaces/jwt-decoded-user.interface';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CreateBookDto } from '../dto/create-book.dto';
 import { QueryBookDto } from '../dto/query.book.dto';
@@ -85,6 +86,7 @@ export class BookService {
           title: true,
           author: true,
           coverImage: true,
+          pdfUrl: true,
           isActive: true,
           isFeatured: true,
           status: true,
@@ -183,26 +185,53 @@ export class BookService {
   }
 
   //  GET SINGLE
-  async findOne(id: string) {
-    const book = await this.prisma.book.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        title: true,
-        author: true,
-        description: true,
-        pdfUrl: true,
-        coverImage: true,
-        category: true,
-        createdAt: true,
-      },
-    });
+  async findOne(currentUser: JwtDecodedUser, id: string) {
+    if (currentUser.role == UserRole.USER) {
+      const book = await this.prisma.book.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          title: true,
+          author: true,
+          description: true,
+          pdfUrl: true,
+          coverImage: true,
+          category: true,
+          createdAt: true,
+        },
+      });
 
-    if (!book) {
-      throw new NotFoundException('Book not found');
+      if (!book) {
+        throw new NotFoundException('Book not found');
+      }
+
+      return book;
+    } else {
+      const book = await this.prisma.book.findUnique({
+        where: { id },
+        include: {
+          category: {
+            select: {
+              name: true,
+              icon: true,
+            },
+          },
+          contentManager: {
+            select: {
+              name: true,
+              profile_image: true,
+              email: true,
+            },
+          },
+        },
+      });
+
+      if (!book) {
+        throw new NotFoundException('Book not found');
+      }
+
+      return book;
     }
-
-    return book;
   }
 
   //  UPDATE
