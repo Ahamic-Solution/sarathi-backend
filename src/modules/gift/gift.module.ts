@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { GiftService } from './gift.service';
-import { GiftController } from './gift.controller';
+import { GiftController } from './controllers/gift.controller';
+import { GiftService } from './services/gift.service';
 
 @Module({
   controllers: [GiftController],
