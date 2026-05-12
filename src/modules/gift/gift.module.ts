@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
-import { GiftController } from './controllers/gift.controller';
+import { RedemptionController } from './controllers/redemption.controller';
 import { GiftService } from './services/gift.service';
+import { RedemptionService } from './services/redemption.service';
 
 @Module({
-  controllers: [GiftController],
-  providers: [GiftService],
+  controllers: [RedemptionController],
+  providers: [RedemptionService, GiftService],
 })
-export class GiftModule {}
+export class GiftModule { }

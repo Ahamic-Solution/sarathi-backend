@@ -11,9 +11,9 @@ export class CreateGiftDto {
   @IsString()
   nameBn: string;
 
-  @IsOptional()
+  @IsNotEmpty()
   @IsString()
-  category?: string;
+  categoryId: string;
 
   @IsOptional()
   @IsString()
