@@ -11,6 +11,14 @@ export class GiftService {
   constructor(private prisma: PrismaService) {}
 
   async createGift(dto: CreateGiftDto) {
+    const category = await this.prisma.category.findUnique({
+      where: { id: dto.categoryId },
+    });
+
+    if (!category) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'Category not found');
+    }
+
     return this.prisma.gift.create({
       data: dto,
     });
@@ -39,6 +47,14 @@ export class GiftService {
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
+        select:{
+          id:true,
+          name:true,
+          nameBn:true,
+          imageUrl:true,
+          pointsRequired:true,
+          status:true,
+        }
       }),
       this.prisma.gift.count({ where }),
     ]);
@@ -69,6 +85,16 @@ export class GiftService {
 
     if (!gift) {
       throw new AppError(HttpStatus.NOT_FOUND, 'Gift not found');
+    }
+
+    if(dto.categoryId){
+      const category = await this.prisma.category.findUnique({
+        where: { id: dto.categoryId },
+      });
+
+      if (!category) {
+        throw new AppError(HttpStatus.NOT_FOUND, 'Category not found');
+      } 
     }
 
     return this.prisma.gift.update({
