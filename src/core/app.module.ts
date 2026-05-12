@@ -11,6 +11,7 @@ import { BookModule } from 'src/modules/book/book.module';
 import { CategoryModule } from 'src/modules/category/category.module';
 import { ContentManagerModule } from 'src/modules/content-manager/content-manager.module';
 import { EmailModule } from 'src/modules/email/emai.module';
+import { GiftModule } from 'src/modules/gift/gift.module';
 import { SupportManagerModule } from 'src/modules/support-manager/support-manager.module';
 import { TempleModule } from 'src/modules/temple/temple.module';
 import configuration from '../config';
@@ -57,6 +58,7 @@ import { AppService } from './app.service';
     BookModule,
     TempleModule,
     CategoryModule,
+    GiftModule
   ],
 
   controllers: [AppController],
