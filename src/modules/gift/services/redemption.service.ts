@@ -8,6 +8,7 @@ import { RedeemGiftDto } from '../dto/redeem-gift.dto';
 export class RedemptionService {
   constructor(private prisma: PrismaService) {}
 
+  // USER: REDEEM GIFT
   async redeemGift(userId: string, dto: RedeemGiftDto) {
     return this.prisma.$transaction(async (tx) => {
       const gift = await tx.gift.findUnique({
@@ -25,8 +26,6 @@ export class RedemptionService {
       if (gift.stock <= 0) {
         throw new AppError(HttpStatus.BAD_REQUEST, 'Out of stock');
       }
-
-      // TODO: check user points (from your wallet/points system)
 
       const redemption = await tx.giftRedemption.create({
         data: {
@@ -58,11 +57,121 @@ export class RedemptionService {
     });
   }
 
+  // USER: MY REDEMPTIONS
   async getUserRedemptions(userId: string) {
     return this.prisma.giftRedemption.findMany({
       where: { userId },
       include: { gift: true },
       orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  // ADMIN: GET ALL REDEMPTIONS
+  async getAllRedemptions(query: any) {
+    const page = Math.max(Number(query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 100);
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    if (query.userId) {
+      where.userId = query.userId;
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.giftRedemption.findMany({
+  where,
+  skip,
+  take: limit,
+
+  select: {
+    id: true,
+    pointsSpent: true,
+    status: true,
+    createdAt: true,
+    gift: {
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        pointsRequired: true,
+        stock: true,
+        status: true,
+        imageUrl: true,
+      },
+    },
+    user: {
+      select: {
+        id: true,
+        name: true,
+        profile_image: true,
+      },
+    },
+  },
+
+  orderBy: { createdAt: 'desc' },
+}),
+      this.prisma.giftRedemption.count({ where }),
+    ]);
+
+    return {
+      meta: {
+        page,
+        limit,
+        total,
+        totalPage: Math.ceil(total / limit),
+      },
+      data,
+    };
+  }
+
+  // ADMIN: GET SINGLE
+  async getSingleRedemption(id: string) {
+    const redemption = await this.prisma.giftRedemption.findUnique({
+      where: { id },
+      include: { gift: { select:{ id:true, name:true, description:true, pointsRequired:true, stock:true, status:true, imageUrl:true, } }, user: { select:{ id:true, name:true, profile_image:true } },}
+    });
+
+    if (!redemption) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'Redemption not found');
+    }
+
+    return redemption;
+  }
+
+  // ADMIN: UPDATE REDEMPTION
+  async updateRedemption(id: string, dto: any) {
+    const exists = await this.prisma.giftRedemption.findUnique({
+      where: { id },
+    });
+
+    if (!exists) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'Redemption not found');
+    }
+
+    return this.prisma.giftRedemption.update({
+      where: { id },
+      data: dto,
+    });
+  }
+
+  // ADMIN: UPDATE STATUS
+  async updateRedemptionStatus(id: string, status: GiftRedemptionStatus) {
+    const redemption = await this.prisma.giftRedemption.findUnique({
+      where: { id },
+    });
+
+    if (!redemption) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'Redemption not found');
+    }
+
+    return this.prisma.giftRedemption.update({
+      where: { id },
+      data: { status },
     });
   }
 }
