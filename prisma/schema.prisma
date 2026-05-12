@@ -1,3 +1,6 @@
+
+
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -45,10 +48,11 @@ model NormalUser {
   userId        String         @unique
   phone         String?        @default("")
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // notificaiton  Notification[]
+  // notification  Notification[]
   temples Temple[]
   bookViews BookView[]
   bookReadingProgress ReadingProgress[]
+  giftRedemptions GiftRedemption[]
 
  @@map("normal_users")
 
@@ -131,6 +135,7 @@ model Category {
   // relation 
   temples Temple[]
   books Book[]
+  gifts Gift[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   @@unique([name, type])
@@ -241,6 +246,7 @@ model BookView {
 
   @@unique([userId, bookId])
   @@index([bookId])
+  @@map("book_views")
 }
 model ReadingProgress {
   id          String   @id @default(cuid())
@@ -259,6 +265,7 @@ model ReadingProgress {
 
   @@unique([userId, bookId])
   @@index([userId])
+  @@map("reading_progress")
 }
 
 
@@ -277,14 +284,14 @@ model Ekadashi {
 
   //Bangla calendar
   banglaDay        Int
-  banglaMonth      String         // "Boishakh", "Jyoishtho"
+  banglaMonth      BanglaMonth        // "Boishakh", "Jyoishtho"
   banglaYear       Int
   banglaDateLabel  String? 
 
   // Classification
   paksha           Paksha
   type             String?        // Nirjala, Vaikuntha
-  hinduMonth       String         // Hindu lunar month
+  hinduMonth       HinduMonth
   year             Int?       
 
   deity            String?
@@ -311,15 +318,71 @@ model Ekadashi {
   @@map("ekadashis")
 }
 
+
+// gifts and rewards
+model Gift {
+  id             String           @id @default(uuid()) @db.Uuid
+  name           String
+  nameBn         String
+  categoryId    String  @db.Uuid
+  category  Category @relation(fields: [categoryId],references: [id])
+  imageUrl       String?
+  pointsRequired Int
+  stock          Int              @default(0)
+  status         GiftStatus       @default(AVAILABLE)
+  description    String?
+
+  redemptions    GiftRedemption[]
+
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@map("gifts")
+}
+
+model GiftRedemption {
+  id              String               @id @default(uuid()) @db.Uuid
+
+  userId          String               @db.Uuid
+  user            NormalUser           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  giftId          String               @db.Uuid
+  gift            Gift                 @relation(fields: [giftId], references: [id],onDelete: Restrict)
+
+  pointsSpent     Int
+  status          GiftRedemptionStatus @default(PENDING)
+
+  deliveryFirstName String?
+  deliveryLastName String?
+  deliveryAddress String?
+  deliveryThana String?
+  deliveryDistrict String?
+  deliveryPhone String?
+  deliveryEmail String?
+  deliveryComment String?
+
+  note            String?
+
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([userId])
+  @@index([giftId])
+
+  @@map("gift_redemptions")
+}
+
 model Notification {
   id         String     @id @default(cuid())
-  userId     String
+  userId     String   @db.Uuid
   title      String
   message    String
-  type       String
-  entity     String
+  type       NotificationType
+  entity     NotificationEntityType
   entityId   String?
-  action     String
+  action     NotificationAction
+  scheduledAt  DateTime?
+  sentAt       DateTime?
   isRead     Boolean    @default(false)
   readAt     DateTime?
   metadata   Json?
@@ -333,8 +396,7 @@ model Notification {
   @@index([userId, createdAt])
   @@index([entity, entityId])
   @@index([type])
-
-  @@map("notificaitons")
+  @@map("notifications")
 }
 
 
@@ -361,6 +423,7 @@ enum CategoryType {
   YOGA
   EVENT
   BOOK
+  GIFT
 }
 
 enum Paksha {
@@ -377,4 +440,80 @@ enum BookStatus {
   DRAFT
   PUBLISHED
   ARCHIVED
+}
+
+enum HinduMonth {
+  CHAITRA
+  VAISHAKHA
+  JYESHTHA
+  ASHADHA
+  SHRAVANA
+  BHADRA
+  ASHWIN
+  KARTIKA
+  AGRAHAYANA
+  POUSH
+  MAGHA
+  PHALGUNA
+}
+
+enum BanglaMonth {
+  BOISHAKH
+  JOISHTHO
+  ASHAR
+  SRABON
+  BHADRO
+  ASHWIN
+  KARTIK
+  OGROHAYON
+  POUSH
+  MAGH
+  FALGUN
+  CHOITRO
+}
+
+// gift and rewards
+enum GiftStatus {
+  AVAILABLE
+  UNAVAILABLE
+  OUT_OF_STOCK
+  ARCHIVED
+}
+
+enum GiftRedemptionStatus {
+  PENDING
+  PROCESSING
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+}
+
+// notification 
+enum NotificationType {
+  EKADASHI_REMINDER
+  PARANA_REMINDER
+  STREAK_UPDATE
+  DAILY_QUOTE
+  SYSTEM
+  BOOKMARK
+}
+
+enum NotificationEntityType {
+  EKADASHI
+  BOOK
+  TEMPLE
+  USER
+  CATEGORY
+  CONTENT_MANAGER
+  ADMIN
+  SUPPORT_MANAGER
+}
+
+enum NotificationAction {
+  VIEW
+  LIST
+  TOGGLE
+  NAVIGATE
+  DISMISS
+  CREATE
 }
