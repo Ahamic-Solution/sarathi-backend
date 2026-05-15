@@ -10,6 +10,7 @@ import { AdminModule } from 'src/modules/admin/admin.module';
 import { BookModule } from 'src/modules/book/book.module';
 import { CategoryModule } from 'src/modules/category/category.module';
 import { ContentManagerModule } from 'src/modules/content-manager/content-manager.module';
+import { EkadashiModule } from 'src/modules/ekadashi/ekadashi.module';
 import { EmailModule } from 'src/modules/email/emai.module';
 import { GiftModule } from 'src/modules/gift/gift.module';
 import { SupportManagerModule } from 'src/modules/support-manager/support-manager.module';
@@ -58,7 +59,8 @@ import { AppService } from './app.service';
     BookModule,
     TempleModule,
     CategoryModule,
-    GiftModule
+    GiftModule,
+    EkadashiModule,
   ],
 
   controllers: [AppController],

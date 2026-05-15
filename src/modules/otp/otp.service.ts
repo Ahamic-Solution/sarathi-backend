@@ -40,7 +40,10 @@ export class OtpService {
     //  cooldown check
     const cooldown = await this.redis.get(this.cooldownKey(type, target));
     if (cooldown) {
-      throw new AppError(500, 'Please wait before requesting another OTP');
+      throw new AppError(
+        HttpStatus.TOO_MANY_REQUESTS,
+        'Please wait before requesting another OTP',
+      );
     }
 
     const dailyKey = this.dailyLimitKey(type, target);
@@ -99,6 +102,11 @@ export class OtpService {
 
     await this.redis.del(key);
     return true;
+  }
+
+  async hasActiveOtp(type: string, target: string): Promise<boolean> {
+    const data = await this.redis.get(this.key(type, target));
+    return !!data;
   }
 
   // daily limit

@@ -3,7 +3,7 @@ import { IsOptional } from 'class-validator';
 type BookSortField = 'createdAt' | 'title' | 'author' | 'isFeatured';
 export class QueryBookDto {
   @IsOptional()
-  search?: string;
+  searchTerm?: string;
 
   @IsOptional()
   categoryId?: string;

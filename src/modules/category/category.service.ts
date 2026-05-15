@@ -77,6 +77,12 @@ export class CategoryService {
         skip,
         take: safeLimit,
         orderBy: sortBy ? { [sortBy]: sortOrder } : { createdAt: 'desc' },
+        select: {
+          name: true,
+          type: true,
+          icon: true,
+          id: true,
+        },
       }),
       this.prisma.category.count({ where }),
     ]);

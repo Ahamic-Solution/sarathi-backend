@@ -193,6 +193,14 @@ export class UserService {
     if (!user.normalUser) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'User profile not found');
     }
+    const hasOtp = await this.optService.hasActiveOtp('signup', dto.email);
+
+    if (!hasOtp) {
+      throw new AppError(
+        HttpStatus.BAD_REQUEST,
+        'No active reset request found. Please request a password reset first',
+      );
+    }
 
     const otp = await this.optService.generateOtp('signup', user.email);
 

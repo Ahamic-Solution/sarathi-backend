@@ -30,7 +30,7 @@ export class BookService {
   // GET ALL
   async findAll(query: QueryBookDto) {
     const {
-      search,
+      searchTerm,
       categoryId,
       isActive,
       isFeatured,
@@ -51,10 +51,10 @@ export class BookService {
       ...baseWhere,
       ...(categoryId && { categoryId }),
       ...(isFeatured !== undefined && { isFeatured }),
-      ...(search && {
+      ...(searchTerm && {
         OR: [
-          { title: { contains: search, mode: 'insensitive' } },
-          { author: { contains: search, mode: 'insensitive' } },
+          { title: { contains: searchTerm, mode: 'insensitive' } },
+          { author: { contains: searchTerm, mode: 'insensitive' } },
         ],
       }),
     };
@@ -118,7 +118,7 @@ export class BookService {
   // GET ALL
   async getContentManagerBooks(contentManagerId: string, query: QueryBookDto) {
     const {
-      search,
+      searchTerm,
       categoryId,
       isActive,
       isFeatured,
@@ -136,10 +136,10 @@ export class BookService {
       ...(categoryId && { categoryId }),
       ...(isActive !== undefined && { isActive }),
       ...(isFeatured !== undefined && { isFeatured }),
-      ...(search && {
+      ...(searchTerm && {
         OR: [
-          { title: { contains: search, mode: 'insensitive' } },
-          { author: { contains: search, mode: 'insensitive' } },
+          { title: { contains: searchTerm, mode: 'insensitive' } },
+          { author: { contains: searchTerm, mode: 'insensitive' } },
         ],
       }),
     };
@@ -196,8 +196,14 @@ export class BookService {
           description: true,
           pdfUrl: true,
           coverImage: true,
-          category: true,
           createdAt: true,
+          category: {
+            select: {
+              name: true,
+              icon: true,
+              id: true,
+            },
+          },
         },
       });
 

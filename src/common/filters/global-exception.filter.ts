@@ -97,8 +97,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       errorDetails: error.errorSources,
       path: req.originalUrl,
       timestamp: new Date().toISOString(),
+      //TODO: need to change the condition
       stack:
-        process.env.NODE_ENV === 'development'
+        process.env.NODE_ENV !== 'development'
           ? (exception as any)?.stack
           : undefined,
     });

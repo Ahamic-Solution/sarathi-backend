@@ -1,7 +1,9 @@
+import { HinduMonth, Paksha } from '@prisma/client';
 import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsEnum,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -25,18 +27,21 @@ export class CreateEkadashiDto {
     { message: 'End date time must be a valid ISO date string' },
   )
   endDateTime: string;
-
   @IsNotEmpty({ message: 'Paksha is required' })
-  @IsString({ message: 'Paksha must be a string' })
-  paksha: string;
+  @IsEnum(Paksha, {
+    message: `Paksha must be one of: ${Object.values(Paksha).join(', ')}`,
+  })
+  paksha: Paksha;
 
   @IsOptional()
   @IsString({ message: 'Type must be a string' })
   type?: string;
 
   @IsNotEmpty({ message: 'Hindu month is required' })
-  @IsString({ message: 'Hindu month must be a string' })
-  hinduMonth: string;
+  @IsEnum(HinduMonth, {
+    message: `Hindu month must be one of: ${Object.values(HinduMonth).join(', ')}`,
+  })
+  hinduMonth: HinduMonth;
 
   @IsOptional()
   @IsString({ message: 'Deity must be a string' })

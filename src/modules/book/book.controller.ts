@@ -87,6 +87,7 @@ export class BookController {
 
   // GET SINGLE BOOK =================
   @Get(':id')
+  @UseGuards(JwtAuthGuard)
   async findOne(
     @Param('id') id: string,
     @CurrentUser() currentUser: JwtDecodedUser,

@@ -226,6 +226,15 @@ export class AuthService {
       throw new AppError(HttpStatus.BAD_REQUEST, 'Profile not found');
     }
 
+    const hasOtp = await this.optService.hasActiveOtp('reset-password', email);
+
+    if (!hasOtp) {
+      throw new AppError(
+        HttpStatus.BAD_REQUEST,
+        'No active reset request found. Please request a password reset first',
+      );
+    }
+
     let otp: string;
 
     try {

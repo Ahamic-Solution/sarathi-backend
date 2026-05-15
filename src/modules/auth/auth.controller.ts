@@ -14,6 +14,7 @@ import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { ResendResetCodeDTO } from './dto/resend-reset-code.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 @Controller('auth')
 export class AuthController {
@@ -78,8 +79,8 @@ export class AuthController {
   // resend reset code
   @Throttle({ default: { limit: 3, ttl: 60000 } })
   @Post('resend-reset-code')
-  async resendResetCode(@Body('email') email: string) {
-    const result = await this.authService.resendResetCode(email);
+  async resendResetCode(@Body() dto: ResendResetCodeDTO) {
+    const result = await this.authService.resendResetCode(dto.email);
     return {
       statusCode: HttpStatus.OK,
       message: 'Reset code resent successfully',

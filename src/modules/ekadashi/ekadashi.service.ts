@@ -86,6 +86,14 @@ export class EkadashiService {
         skip,
         take: limit,
         orderBy: { [sortBy]: sortOrder },
+        select: {
+          id: true,
+          name: true,
+          startDateTime: true,
+          banglaDateLabel: true,
+          deity: true,
+          imageUrl: true,
+        },
       }),
       this.prisma.ekadashi.count({ where }),
     ]);
@@ -156,18 +164,18 @@ export class EkadashiService {
     const engDay = inputDate.getDate();
 
     const banglaMonths = [
-      'বৈশাখ',
-      'জ্যৈষ্ঠ',
-      'আষাঢ়',
-      'শ্রাবণ',
-      'ভাদ্র',
-      'আশ্বিন',
-      'কার্তিক',
-      'অগ্রহায়ণ',
-      'পৌষ',
-      'মাঘ',
-      'ফাল্গুন',
-      'চৈত্র',
+      { value: 'BOISHAKH', label: 'বৈশাখ' },
+      { value: 'JOISHTHO', label: 'জ্যৈষ্ঠ' },
+      { value: 'ASHAR', label: 'আষাঢ়' },
+      { value: 'SRABON', label: 'শ্রাবণ' },
+      { value: 'BHADRO', label: 'ভাদ্র' },
+      { value: 'ASHWIN', label: 'আশ্বিন' },
+      { value: 'KARTIK', label: 'কার্তিক' },
+      { value: 'OGROHAYON', label: 'অগ্রহায়ণ' },
+      { value: 'POUSH', label: 'পৌষ' },
+      { value: 'MAGH', label: 'মাঘ' },
+      { value: 'FALGUN', label: 'ফাল্গুন' },
+      { value: 'CHOITRO', label: 'চৈত্র' },
     ];
 
     const monthDays = [31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 29, 30];
@@ -214,9 +222,10 @@ export class EkadashiService {
 
     return {
       day: banglaDay,
-      month: banglaMonth,
+      month: banglaMonth.value,
+      monthLabel: banglaMonth.label,
       year: banglaYear,
-      label: `${this.toBanglaNumber(banglaDay)} ${banglaMonth} ${this.toBanglaNumber(banglaYear)}`,
+      label: `${this.toBanglaNumber(banglaDay)} ${banglaMonth.label} ${this.toBanglaNumber(banglaYear)}`,
     };
   }
 
