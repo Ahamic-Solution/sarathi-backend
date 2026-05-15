@@ -76,10 +76,7 @@ export class JwtAuthGuard implements CanActivate {
       user.passwordChangedAt &&
       this.isJWTIssuedBeforePasswordChange(user.passwordChangedAt, iat)
     ) {
-      throw new AppError(
-        HttpStatus.FORBIDDEN,
-        'Token was issued before password change',
-      );
+      throw new AppError(HttpStatus.FORBIDDEN, 'Token is expired');
     }
 
     req.user = decoded;

@@ -414,6 +414,7 @@ enum UserRole {
 enum Gender {
   Male
   Female
+  Other
 }
 
 enum CategoryType {
