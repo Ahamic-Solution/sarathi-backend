@@ -47,14 +47,15 @@ export class GiftService {
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
-        select:{
-          id:true,
-          name:true,
-          nameBn:true,
-          imageUrl:true,
-          pointsRequired:true,
-          status:true,
-        }
+        select: {
+          id: true,
+          name: true,
+          nameBn: true,
+          imageUrl: true,
+          pointsRequired: true,
+          status: true,
+          categoryId: true,
+        },
       }),
       this.prisma.gift.count({ where }),
     ]);
@@ -87,14 +88,14 @@ export class GiftService {
       throw new AppError(HttpStatus.NOT_FOUND, 'Gift not found');
     }
 
-    if(dto.categoryId){
+    if (dto.categoryId) {
       const category = await this.prisma.category.findUnique({
         where: { id: dto.categoryId },
       });
 
       if (!category) {
         throw new AppError(HttpStatus.NOT_FOUND, 'Category not found');
-      } 
+      }
     }
 
     return this.prisma.gift.update({
@@ -113,10 +114,7 @@ export class GiftService {
       throw new AppError(HttpStatus.NOT_FOUND, 'Gift not found');
     }
 
-    const newStatus =
-      gift.status === 'AVAILABLE'
-        ? 'UNAVAILABLE'
-        : 'AVAILABLE';
+    const newStatus = gift.status === 'AVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE';
 
     return this.prisma.gift.update({
       where: { id },

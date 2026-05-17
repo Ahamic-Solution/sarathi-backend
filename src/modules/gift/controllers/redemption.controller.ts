@@ -1,14 +1,14 @@
 import {
-    Body,
-    Controller,
-    Get,
-    HttpStatus,
-    Param,
-    Patch,
-    Post,
-    Query,
-    Req,
-    UseGuards,
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { Roles } from 'src/common/decorators/roles.decorator';
@@ -25,8 +25,9 @@ export class RedemptionController {
   // USER: REDEEM GIFT
   @Post()
   async redeemGift(@Req() req: any, @Body() dto: RedeemGiftDto) {
+    console.log('Req user', req.user);
     const result = await this.redemptionService.redeemGift(
-      req.user.userId,
+      req.user.profileId,
       dto,
     );
 
@@ -68,7 +69,7 @@ export class RedemptionController {
   // ADMIN: GET SINGLE REDEMPTION
   @Get(':id')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN,UserRole.USER)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN, UserRole.USER)
   async getSingleRedemption(@Param('id') id: string) {
     const result = await this.redemptionService.getSingleRedemption(id);
 

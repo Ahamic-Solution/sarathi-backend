@@ -352,13 +352,13 @@ model GiftRedemption {
   pointsSpent     Int
   status          GiftRedemptionStatus @default(PENDING)
 
-  deliveryFirstName String?
-  deliveryLastName String?
-  deliveryAddress String?
-  deliveryThana String?
-  deliveryDistrict String?
-  deliveryPhone String?
-  deliveryEmail String?
+  deliveryFirstName String
+  deliveryLastName String
+  deliveryAddress String
+  deliveryThana String
+  deliveryDistrict String
+  deliveryPhone String
+  deliveryEmail String
   deliveryComment String?
 
   note            String?

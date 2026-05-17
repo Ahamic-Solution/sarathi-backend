@@ -16,8 +16,9 @@ import handlePrismaForeignKeyError from '../errors/helpers/handlePrismaForeignKe
 import handlePrismaInvalidInputError from '../errors/helpers/handlePrismaInvalidInputError';
 import handlePrismaNotFoundError from '../errors/helpers/handlePrismaNotFoundError';
 import handleZodError from '../errors/helpers/handleZodError';
-import { TGenericErrorResponse } from '../errors/interfaces/error.interface';
 
+import handlePrismaNullConstraintError from '../errors/helpers/handlePrismaNullConstraintError';
+import { TGenericErrorResponse } from '../errors/interfaces/error.interface';
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
@@ -50,6 +51,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           error = handlePrismaNotFoundError();
           break;
 
+        case 'P2011':
+          error = handlePrismaNullConstraintError(exception);
+          break;
+
         case 'P2003':
           error = handlePrismaForeignKeyError();
           break;
@@ -65,28 +70,58 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         errorType: 'App Error',
         errorSources: [],
       };
-    } else if (exception instanceof HttpException) {
-      /* ---------------- HTTP ERROR ---------------- */
-      const status = exception.getStatus();
-      const response = exception.getResponse();
+    }
 
-      const message =
-        typeof response === 'object' &&
-        response !== null &&
-        (response as any).message
-          ? (response as any).message
-          : exception.message;
+    // else if (exception instanceof HttpException) {
+
+    // /* ---------------- HTTP ERROR ---------------- */
+    //   const status = exception.getStatus();
+    //   const response = exception.getResponse();
+
+    //   const message =
+    //     typeof response === 'object' &&
+    //     response !== null &&
+    //     (response as any).message
+    //       ? (response as any).message
+    //       : exception.message;
+
+    //   error = {
+    //     statusCode: status,
+    //     message: Array.isArray(message) ? message.join(', ') : message,
+    //     errorType: 'HTTP Error',
+    //     errorSources: Array.isArray(message)
+    //       ? message.map((m: string) => ({
+    //           path: '',
+    //           message: m,
+    //         }))
+    //       : [{ path: '', message }],
+    //   };
+    // }
+    else if (exception instanceof HttpException) {
+      const status = exception.getStatus();
+      const response = exception.getResponse() as any;
+
+      let messages: string[] = [];
+
+      if (Array.isArray(response.message)) {
+        messages = response.message;
+      } else if (typeof response.message === 'string') {
+        messages = [response.message];
+      }
+
+      // prioritize required errors
+      const priorityMessage =
+        messages.find((m) => m.toLowerCase().includes('required')) ||
+        messages[0];
 
       error = {
         statusCode: status,
-        message: Array.isArray(message) ? message.join(', ') : message,
+        message: priorityMessage,
         errorType: 'HTTP Error',
-        errorSources: Array.isArray(message)
-          ? message.map((m: string) => ({
-              path: '',
-              message: m,
-            }))
-          : [{ path: '', message }],
+        errorSources: messages.map((m) => ({
+          path: '',
+          message: m,
+        })),
       };
     }
     /* ---------------- RESPONSE ---------------- */
