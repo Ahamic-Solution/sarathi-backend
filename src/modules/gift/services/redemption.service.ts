@@ -58,12 +58,73 @@ export class RedemptionService {
   }
 
   // USER: MY REDEMPTIONS
-  async getUserRedemptions(userId: string) {
-    return this.prisma.giftRedemption.findMany({
-      where: { userId },
-      include: { gift: true },
-      orderBy: { createdAt: 'desc' },
-    });
+  async getUserRedemptions(userId: string, query: any) {
+    const page = Math.max(Number(query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 100);
+
+    const skip = (page - 1) * limit;
+
+    const where: any = {
+      userId,
+    };
+
+    // FILTER BY STATUS
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    // SEARCH BY GIFT NAME
+    if (query.search) {
+      where.gift = {
+        name: {
+          contains: query.search,
+          mode: 'insensitive',
+        },
+      };
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.giftRedemption.findMany({
+        where,
+        skip,
+        take: limit,
+
+        select: {
+          id: true,
+          pointsSpent: true,
+          status: true,
+          createdAt: true,
+
+          gift: {
+            select: {
+              id: true,
+              name: true,
+              description: true,
+              imageUrl: true,
+            },
+          },
+        },
+
+        orderBy: {
+          createdAt: 'desc',
+        },
+      }),
+
+      this.prisma.giftRedemption.count({
+        where,
+      }),
+    ]);
+
+    return {
+      meta: {
+        page,
+        limit,
+        total,
+        totalPage: Math.ceil(total / limit),
+      },
+
+      data,
+    };
   }
 
   // ADMIN: GET ALL REDEMPTIONS
@@ -84,37 +145,34 @@ export class RedemptionService {
 
     const [data, total] = await Promise.all([
       this.prisma.giftRedemption.findMany({
-  where,
-  skip,
-  take: limit,
+        where,
+        skip,
+        take: limit,
 
-  select: {
-    id: true,
-    pointsSpent: true,
-    status: true,
-    createdAt: true,
-    gift: {
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        pointsRequired: true,
-        stock: true,
-        status: true,
-        imageUrl: true,
-      },
-    },
-    user: {
-      select: {
-        id: true,
-        name: true,
-        profile_image: true,
-      },
-    },
-  },
+        select: {
+          id: true,
+          pointsSpent: true,
+          status: true,
+          createdAt: true,
+          gift: {
+            select: {
+              id: true,
+              name: true,
+              description: true,
+              imageUrl: true,
+            },
+          },
+          user: {
+            select: {
+              id: true,
+              name: true,
+              profile_image: true,
+            },
+          },
+        },
 
-  orderBy: { createdAt: 'desc' },
-}),
+        orderBy: { createdAt: 'desc' },
+      }),
       this.prisma.giftRedemption.count({ where }),
     ]);
 
@@ -133,7 +191,18 @@ export class RedemptionService {
   async getSingleRedemption(id: string) {
     const redemption = await this.prisma.giftRedemption.findUnique({
       where: { id },
-      include: { gift: { select:{ id:true, name:true, description:true, pointsRequired:true, stock:true, status:true, imageUrl:true, } }, user: { select:{ id:true, name:true, profile_image:true } },}
+      include: {
+        gift: {
+          select: {
+            id: true,
+            name: true,
+            description: true,
+            pointsRequired: true,
+            imageUrl: true,
+          },
+        },
+        user: { select: { id: true, name: true, profile_image: true } },
+      },
     });
 
     if (!redemption) {

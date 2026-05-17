@@ -14,6 +14,7 @@ import { UserRole } from '@prisma/client';
 import { Roles } from 'src/common/decorators/roles.decorator';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth-guard';
 import { RolesGuard } from 'src/common/guards/roles-guard';
+import { ChangeStatusDto } from '../dto/chnage-status.dto';
 import { RedeemGiftDto } from '../dto/redeem-gift.dto';
 import { RedemptionService } from '../services/redemption.service';
 
@@ -43,6 +44,7 @@ export class RedemptionController {
   async getMyRedemptions(@Req() req: any) {
     const result = await this.redemptionService.getUserRedemptions(
       req.user.userId,
+      req.query,
     );
 
     return {
@@ -98,13 +100,10 @@ export class RedemptionController {
   @Patch(':id/status')
   @UseGuards(RolesGuard)
   @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
-  async updateStatus(
-    @Param('id') id: string,
-    @Body() body: { status: string },
-  ) {
+  async updateStatus(@Param('id') id: string, @Body() body: ChangeStatusDto) {
     const result = await this.redemptionService.updateRedemptionStatus(
       id,
-      body.status as any,
+      body.status,
     );
 
     return {
