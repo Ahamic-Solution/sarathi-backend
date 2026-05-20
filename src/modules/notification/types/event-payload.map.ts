@@ -1,20 +1,30 @@
 export interface EventPayloadMap {
-  'order.created': {
-    orderId: string;
-    orderCode: string;
-    bartender: string;
-    customer: string;
+  'ekadashi.reminder': {
+    userId: string;
+    ekadashiId: string;
+    ekadashiName: string;
+    date: string;
   };
-
-  'shift.request.created': {
-    receiverId: string;
-    senderId: string;
-    senderName: string;
-    shiftId: string;
+  'parana.reminder': {
+    userId: string;
+    ekadashiId: string;
+    paranaTime: string;
   };
-
-  'job.application.accepted': {
-    jobId: string;
-    bartender: string;
+  'streak.update': {
+    userId: string;
+    streakCount: number;
+    milestone?: number;
+  };
+  'daily.quote': {
+    userId: string;
+    quoteId: string;
+    quote: string;
+  };
+  'bookmark.created': {
+    userId: string;
+    bookId: string;
+    bookTitle: string;
   };
 }
+
+export type NotificationEvent = keyof EventPayloadMap;

@@ -55,7 +55,10 @@ export class OtpService {
     }
 
     if (count > 10) {
-      throw new Error('Daily OTP limit exceeded');
+      throw new AppError(
+        HttpStatus.TOO_MANY_REQUESTS,
+        'Daily OTP limit exceeded',
+      );
     }
 
     //  6-digit OTP

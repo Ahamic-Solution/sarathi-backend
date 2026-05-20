@@ -6,12 +6,17 @@ export class SocketService {
   constructor(private gateway: SocketGateway) {}
 
   isUserOnline(userId: string): boolean {
-    return this.gateway.onlineUsers.has(userId);
+    const sockets = this.gateway.onlineUsers.get(userId);
+    return !!sockets && sockets.size > 0;
   }
 
-  sendToUser(userId: string, payload: any) {
-    const socketId = this.gateway.onlineUsers.get(userId);
-    if (!socketId) return;
-    this.gateway.server.to(socketId).emit('notification', payload);
+  sendToUser(userId: string, payload: any): boolean {
+    const socketIds = this.gateway.onlineUsers.get(userId);
+    if (!socketIds || socketIds.size === 0) return false;
+
+    for (const socketId of socketIds) {
+      this.gateway.server.to(socketId).emit('notification', payload);
+    }
+    return true;
   }
 }

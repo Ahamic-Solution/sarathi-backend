@@ -29,6 +29,7 @@ model User {
   normalUser        NormalUser?
   superAdmin        SuperAdmin?
   supportManager    SupportManager?
+  // devices  Device[]
 
   @@index([isActive])
   @@map("users")
@@ -281,7 +282,6 @@ model Ekadashi {
   // English (source of truth)
   startDateTime        DateTime
   endDateTime          DateTime
-
   //Bangla calendar
   banglaDay        Int
   banglaMonth      BanglaMonth        // "Boishakh", "Jyoishtho"
@@ -372,34 +372,96 @@ model GiftRedemption {
   @@map("gift_redemptions")
 }
 
+// model Notification {
+//   id         String     @id @default(cuid())
+//   userId     String   @db.Uuid
+//   title      String
+//   message    String
+//   type       NotificationType
+//   entity     NotificationEntityType
+//   entityId   String?
+//   action     NotificationAction
+//   scheduledAt  DateTime?
+//   sentAt       DateTime?
+//   isRead     Boolean    @default(false)
+//   readAt     DateTime?
+//   metadata   Json?
+//   expiresAt  DateTime?
+//   isDeleted  Boolean    @default(false)
+//   eventId    String?    @unique
+//   createdAt  DateTime   @default(now())
+//   updatedAt  DateTime   @updatedAt
+
+//   @@index([userId, isRead])
+//   @@index([userId, createdAt])
+//   @@index([entity, entityId])
+//   @@index([type])
+//   @@map("notifications")
+// }
+
+
+
+// DEVICE — stores FCM tokens per user per device
+model Device {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  fcmToken    String   @unique          // Firebase Cloud Messaging token
+  platform    DevicePlatform           // ANDROID | IOS | WEB
+  deviceName  String?                  // "iPhone 15 Pro", "Chrome on Mac"
+  appVersion  String?                  // "2.1.0"
+  isActive    Boolean  @default(true)
+  lastSeenAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@index([fcmToken])
+  @@map("devices")
+}
+
+
+
+// NOTIFICATION — your existing model, improved
 model Notification {
-  id         String     @id @default(cuid())
-  userId     String   @db.Uuid
-  title      String
-  message    String
-  type       NotificationType
-  entity     NotificationEntityType
-  entityId   String?
-  action     NotificationAction
-  scheduledAt  DateTime?
-  sentAt       DateTime?
-  isRead     Boolean    @default(false)
-  readAt     DateTime?
-  metadata   Json?
-  expiresAt  DateTime?
-  isDeleted  Boolean    @default(false)
-  eventId    String?    @unique
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+  id          String                 @id @default(uuid()) @db.Uuid
+  userId      String                 @db.Uuid // profileId
+  title       String
+  message     String
+  type        NotificationType
+  entity      NotificationEntityType
+  entityId    String?
+  action      NotificationAction
+  
+  // delivery tracking
+  channel     NotificationChannel    @default(IN_APP)
+  isDelivered Boolean                @default(false)
+  deliveredAt DateTime?
+  
+  // scheduling
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  
+  // user interaction
+  isRead      Boolean                @default(false)
+  readAt      DateTime?
+  
+  // lifecycle
+  metadata    Json?
+  expiresAt   DateTime?
+  isDeleted   Boolean                @default(false)
+  eventId     String?                @unique    // idempotency key
+  
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
 
   @@index([userId, isRead])
   @@index([userId, createdAt])
   @@index([entity, entityId])
   @@index([type])
+  @@index([scheduledAt])           // ← new: for scheduler queries
+  @@index([isDelivered, sentAt])   // ← new: for retry logic
   @@map("notifications")
 }
-
-
 
 
 // enums
@@ -489,7 +551,16 @@ enum GiftRedemptionStatus {
   CANCELLED
 }
 
-// notification 
+// ─────────────────────────────────────────────
+// NEW ENUMS
+// ─────────────────────────────────────────────
+enum NotificationChannel {
+  IN_APP      // WebSocket only
+  PUSH        // FCM push
+  BOTH        // WebSocket + FCM
+}
+
+// Your existing enums — keep them as-is, just confirm:
 enum NotificationType {
   EKADASHI_REMINDER
   PARANA_REMINDER
@@ -517,4 +588,10 @@ enum NotificationAction {
   NAVIGATE
   DISMISS
   CREATE
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+  WEB
 }

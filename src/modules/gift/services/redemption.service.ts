@@ -1,12 +1,17 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { GiftRedemptionStatus } from '@prisma/client';
 import { AppError } from 'src/common/errors/app-error';
+import { NOTIFICATION_EVENTS } from 'src/modules/notification/constants/notification.constant';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RedeemGiftDto } from '../dto/redeem-gift.dto';
 
 @Injectable()
 export class RedemptionService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
 
   // USER: REDEEM GIFT
   async redeemGift(userId: string, dto: RedeemGiftDto) {
@@ -51,6 +56,14 @@ export class RedemptionService {
           stock: gift.stock - 1,
           status: gift.stock - 1 === 0 ? 'OUT_OF_STOCK' : 'AVAILABLE',
         },
+      });
+      // send notification event
+      this.eventEmitter.emit(NOTIFICATION_EVENTS.GIFT_REDEEMED, {
+        userId: userId,
+        redemptionId: redemption.id,
+        giftId: redemption.giftId,
+        giftName: gift.name,
+        pointsUsed: redemption.pointsSpent,
       });
 
       return redemption;

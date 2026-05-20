@@ -9,7 +9,6 @@ import { GlobalExceptionFilter } from './common/filters/global-exception.filter'
 import { SendResponseInterceptor } from './common/interceptors/send-response.interceptor';
 import { AppModule } from './core/app.module';
 import { AppLogger } from './logger/logger.service';
-
 async function bootstrap() {
   const logger = new AppLogger();
 

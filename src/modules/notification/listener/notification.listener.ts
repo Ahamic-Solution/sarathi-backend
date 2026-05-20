@@ -1,19 +1,39 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { NOTIFICATION_EVENTS } from '../constants/notification.constant';
 import { NotificationDispatcher } from '../dispatcher/notification.dispatcher';
 import { NotificationService } from '../notification.service';
 
 @Injectable()
 export class NotificationListener {
-  constructor(private readonly notificationService: NotificationService) {}
+  private readonly logger = new Logger(NotificationListener.name);
 
-  @OnEvent(NOTIFICATION_EVENTS)
-  async handleEvent(payload: any, event: string) {
-    const notifications = NotificationDispatcher.dispatch(event, payload);
+  constructor(
+    private readonly dispatcher: NotificationDispatcher,
+    private readonly notificationService: NotificationService,
+  ) {}
 
-    for (const notification of notifications) {
-      await this.notificationService.send(notification);
+  @OnEvent('ekadashi.*')
+  @OnEvent('parana.*')
+  @OnEvent('streak.*')
+  @OnEvent('daily.*')
+  @OnEvent('bookmark.*')
+  @OnEvent('gift.*')
+  async handleEvent(payload: unknown, event: string) {
+    this.logger.log(`Handling event: ${event}`);
+
+    try {
+      const notifications = await this.dispatcher.dispatch(event, payload);
+
+      await Promise.all(
+        notifications.map((notification) =>
+          this.notificationService.send(notification),
+        ),
+      );
+    } catch (err) {
+      this.logger.error(
+        `Failed to handle event ${event}`,
+        err instanceof Error ? err.stack : String(err),
+      );
     }
   }
 }
