@@ -33,6 +33,7 @@ export class NotificationScheduler {
       });
     }
 
+    // due length ----------------------------
     if (due.length) {
       this.logger.log(`Queued ${due.length} scheduled notifications`);
     }
