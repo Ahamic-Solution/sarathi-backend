@@ -1,6 +1,8 @@
-import { NotificationAction } from '../../constants/notification.action';
-import { NotificationEntity } from '../../constants/notification.entity';
-import { NotificationType } from '../../constants/notification.type';
+import {
+  NotificationAction,
+  NotificationEntityType,
+  NotificationType,
+} from '@prisma/client';
 import { NotificationHandler } from '../../types/notification-handler.interface';
 
 export class OrderCreatedHandler implements NotificationHandler {
@@ -13,8 +15,8 @@ export class OrderCreatedHandler implements NotificationHandler {
         title: 'New Order',
         message: `Order #${payload.orderCode}`,
 
-        type: NotificationType.ORDER_CREATED,
-        entity: NotificationEntity.ORDER,
+        type: NotificationType.EKADASHI_REMINDER,
+        entity: NotificationEntityType.EKADASHI,
         entityId: payload.orderId,
 
         action: NotificationAction.VIEW,
@@ -24,8 +26,8 @@ export class OrderCreatedHandler implements NotificationHandler {
         title: 'Order Placed',
         message: `Your order #${payload.orderCode}`,
 
-        type: NotificationType.ORDER_CREATED,
-        entity: NotificationEntity.ORDER,
+        type: NotificationType.EKADASHI_REMINDER,
+        entity: NotificationEntityType.CONTENT_MANAGER,
         entityId: payload.orderId,
 
         action: NotificationAction.VIEW,

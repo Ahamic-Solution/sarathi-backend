@@ -1,6 +1,8 @@
-import { NotificationAction } from '../../constants/notification.action';
-import { NotificationEntity } from '../../constants/notification.entity';
-import { NotificationType } from '../../constants/notification.type';
+import {
+  NotificationAction,
+  NotificationEntityType,
+  NotificationType,
+} from '@prisma/client';
 import { NotificationHandler } from '../../types/notification-handler.interface';
 
 export class ShiftRequestHandler implements NotificationHandler {
@@ -13,8 +15,8 @@ export class ShiftRequestHandler implements NotificationHandler {
         title: 'New Shift Request',
         message: `You got a shift request from ${payload.senderName}`,
 
-        type: NotificationType.SHIFT_REQUESTED,
-        entity: NotificationEntity.SHIFT,
+        type: NotificationType.BOOKMARK,
+        entity: NotificationEntityType.CATEGORY,
         entityId: payload.shiftId,
 
         action: NotificationAction.VIEW,

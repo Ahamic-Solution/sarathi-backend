@@ -1,7 +1,7 @@
 import { InjectQueue } from '@nestjs/bull';
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { Queue } from 'bull';
+import type { Queue } from 'bull';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { NotificationService } from '../notification.service';
 
